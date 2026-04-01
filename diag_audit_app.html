@@ -1,0 +1,3181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>ระบบตรวจสอบคุณภาพคำวินิจฉัยโรค — โรงพยาบาลบึงกาฬ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+:root{
+  --navy:#0A2647;--navy2:#144272;--navy3:#205295;--sky:#2C74B3;
+  --accent:#00B4D8;--success:#27AE60;--warn:#E67E22;--danger:#C0392B;
+  --bg:#F0F4F8;--bg2:#fff;--bg3:#E8EDF4;--bg4:#F8FAFC;
+  --t1:#0D1B2A;--t2:#2D3A4A;--t3:#6B7A8D;--border:#CBD5E0;
+  --r:10px;--rsm:7px;--sh:0 2px 10px rgba(10,38,71,.09);--shlg:0 6px 24px rgba(10,38,71,.15);
+  --s0bg:#FFEBEE;--s0c:#B71C1C;--s1bg:#FFF3E0;--s1c:#BF360C;
+  --s2bg:#E3F2FD;--s2c:#0D47A1;--s3bg:#E8F5E9;--s3c:#1B5E20;--s4bg:#EDE7F6;--s4c:#4A148C;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--t1);font-size:14px;}
+code{background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:12px;}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,var(--navy) 0%,var(--navy3) 55%,var(--sky) 100%);}
+.lcard{background:#fff;border-radius:16px;padding:36px 40px;width:100%;max-width:390px;box-shadow:0 24px 64px rgba(0,0,0,.35);text-align:center;}
+.llogo{width:68px;height:68px;background:linear-gradient(135deg,var(--navy),var(--sky));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 13px;}
+.ltitle{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.lsub{font-size:12px;color:var(--t3);margin-bottom:24px;line-height:1.6;}
+.lfield{margin-bottom:13px;text-align:left;}
+.lfield label{font-size:12px;font-weight:600;color:var(--t2);display:block;margin-bottom:5px;}
+.lfield input{width:100%;padding:10px 13px;border-radius:7px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:14px;outline:none;background:#FAFBFC;transition:border-color .2s;}
+.lfield input:focus{border-color:var(--sky);}
+.lbtn{width:100%;padding:12px;background:linear-gradient(135deg,var(--navy),var(--sky));color:#fff;border:none;border-radius:8px;font-family:'Sarabun',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .2s;}
+.lbtn:hover{opacity:.88;}
+.lerr{color:var(--danger);font-size:12px;margin-top:8px;font-weight:500;}
+.lfooter{font-size:11px;color:rgba(255,255,255,.45);margin-top:18px;text-align:center;line-height:1.8;}
+.lfooter strong{color:rgba(255,255,255,.72);}
+
+/* TOPBAR */
+.topbar{background:linear-gradient(90deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;height:56px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.22);}
+.tbrand{display:flex;align-items:center;gap:10px;}
+.ticon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.ttxt .title{font-size:13px;font-weight:700;line-height:1.2;}
+.ttxt .sub{font-size:9px;color:rgba(255,255,255,.5);letter-spacing:.04em;}
+.tright{display:flex;align-items:center;gap:8px;}
+.msel{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;padding:5px 9px;border-radius:7px;font-family:'Sarabun',sans-serif;font-size:12px;cursor:pointer;outline:none;max-width:160px;}
+.msel option{background:var(--navy2);}
+.ham{background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:3px 7px;}
+.logbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);padding:5px 11px;border-radius:7px;font-family:'Sarabun',sans-serif;font-size:11px;cursor:pointer;}
+
+/* LAYOUT */
+.layout{display:flex;min-height:calc(100vh - 56px);}
+.sidebar{
+  width:215px;min-width:215px;background:var(--navy2);display:flex;flex-direction:column;
+  transition:width .25s,min-width .25s,transform .25s;overflow:hidden;flex-shrink:0;
+}
+.sidebar.collapsed{width:0;min-width:0;}
+.nsec{padding:12px 16px 4px;font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;white-space:nowrap;}
+.ni{display:flex;align-items:center;gap:8px;padding:9px 16px;color:rgba(255,255,255,.6);cursor:pointer;font-size:13px;border-left:3px solid transparent;transition:all .15s;user-select:none;white-space:nowrap;}
+.ni:hover{color:#fff;background:rgba(255,255,255,.07);}
+.ni.active{color:#fff;background:rgba(0,180,216,.18);border-left-color:var(--accent);font-weight:600;}
+.ni .ico{font-size:14px;width:17px;text-align:center;}
+.main{flex:1;padding:18px 20px;overflow-x:hidden;min-width:0;transition:padding .25s;}
+
+/* PAGES */
+.page{display:none;animation:fadeIn .2s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.shead{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:14px;padding-bottom:9px;border-bottom:2px solid var(--bg3);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.shr{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+
+/* CARDS */
+.card{background:var(--bg2);border-radius:var(--r);box-shadow:var(--sh);padding:15px 17px;margin-bottom:13px;}
+.ctitle{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:11px;display:flex;align-items:center;gap:7px;}
+.ctag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:12px;background:var(--bg3);color:var(--t3);}
+
+/* STAT GRID */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:12px;}
+.scard{background:var(--bg2);border-radius:var(--rsm);padding:12px 14px;box-shadow:var(--sh);border-top:3px solid var(--sky);}
+.scard.s0{border-top-color:var(--s0c);}.scard.s1{border-top-color:var(--s1c);}.scard.s2{border-top-color:var(--s2c);}.scard.s3{border-top-color:var(--s3c);}.scard.s4{border-top-color:var(--success);}
+.slabel{font-size:10px;color:var(--t3);margin-bottom:3px;font-weight:500;}
+.sval{font-size:22px;font-weight:700;color:var(--t1);line-height:1.1;}
+.ssub{font-size:10px;color:var(--t3);margin-top:2px;}
+
+/* BADGE */
+.sb{display:inline-block;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:600;}
+.sb0{background:var(--s0bg);color:var(--s0c);}.sb1{background:var(--s1bg);color:var(--s1c);}.sb2{background:var(--s2bg);color:var(--s2c);}.sb3{background:var(--s3bg);color:var(--s3c);}.sb4{background:var(--s4bg);color:var(--s4c);}
+
+/* BUTTONS */
+.btn{padding:7px 15px;border-radius:7px;border:none;cursor:pointer;font-family:'Sarabun',sans-serif;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;transition:all .15s;}
+.bp{background:var(--navy3);color:#fff;}.bp:hover{background:var(--navy2);}
+.bs{background:var(--success);color:#fff;}.bs:hover{background:#219a52;}
+.bk{background:var(--sky);color:#fff;}.bk:hover{background:var(--navy3);}
+.bo{background:transparent;border:1.5px solid var(--border);color:var(--t2);}.bo:hover{border-color:var(--sky);color:var(--sky);}
+.bd{background:var(--danger);color:#fff;}
+.bsm{padding:4px 10px;font-size:12px;border-radius:5px;}
+
+/* TABLE */
+.twrap{overflow-x:auto;border-radius:var(--rsm);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+thead tr{background:var(--navy);color:#fff;}
+thead th{padding:9px 11px;text-align:left;font-weight:600;white-space:nowrap;font-size:12px;}
+tbody tr{border-bottom:1px solid var(--bg3);transition:background .1s;}
+tbody tr:hover{background:rgba(0,180,216,.04);}
+tbody td{padding:8px 11px;vertical-align:top;}
+tbody tr:last-child{border-bottom:none;}
+.dtxt{max-width:240px;word-break:break-word;font-size:12px;color:var(--t2);}
+.ctxt{max-width:220px;word-break:break-word;font-size:12px;color:#154360;}
+
+/* FILTER BAR */
+.fbar{display:flex;flex-wrap:wrap;gap:7px;background:var(--bg2);padding:10px 13px;border-radius:var(--rsm);margin-bottom:11px;border:1px solid var(--border);}
+.fbar select,.fbar input{padding:5px 9px;border-radius:5px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:12px;background:var(--bg);color:var(--t1);outline:none;}
+.fbar select:focus,.fbar input:focus{border-color:var(--sky);}
+.flbl{font-size:11px;color:var(--t3);align-self:center;white-space:nowrap;}
+
+/* UPLOAD */
+.uzone{border:2px dashed var(--sky);border-radius:var(--r);padding:34px 22px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(44,116,179,.03);}
+.uzone:hover,.uzone.drag{background:rgba(44,116,179,.08);transform:translateY(-2px);}
+.uzone h2{font-size:17px;font-weight:600;margin-bottom:5px;}
+.uzone p{font-size:12px;color:var(--t3);}
+#fileInput{display:none;}
+.abadge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:16px;font-size:11px;font-weight:600;background:linear-gradient(135deg,#E8F5E9,#C8E6C9);color:#1B5E20;border:1px solid #A5D6A7;}
+.fmtbadge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:16px;font-size:11px;font-weight:600;background:#E3F2FD;color:#0D47A1;border:1px solid #90CAF9;}
+
+/* CHART */
+.cwrap{position:relative;height:240px;}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px;}
+.cgrid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px;}
+
+/* PAGINATION */
+.pag{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:9px 13px;}
+.pb{padding:4px 9px;border-radius:5px;border:1.5px solid var(--border);background:var(--bg2);font-size:12px;cursor:pointer;color:var(--t2);}
+.pb:hover,.pb.active{background:var(--sky);color:#fff;border-color:var(--sky);}
+.pi{font-size:12px;color:var(--t3);margin-left:4px;}
+
+/* MODAL */
+.moverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:14px;}
+.modal{background:#fff;border-radius:14px;max-width:880px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shlg);}
+.mhead{padding:14px 18px;background:var(--navy);color:#fff;border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:space-between;}
+.mhead h3{font-size:14px;font-weight:700;}
+.mbody{padding:16px 18px;}
+.mclose{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;line-height:1;}
+
+/* ABBREV */
+.aggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;}
+.acard{background:var(--bg2);border-radius:var(--rsm);border:1px solid var(--border);padding:10px 12px;display:flex;align-items:flex-start;gap:9px;}
+.acode{background:var(--navy);color:#fff;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:700;white-space:nowrap;min-width:40px;text-align:center;}
+.amean{font-size:12px;color:var(--t1);}
+.amean small{display:block;color:var(--t3);font-size:10px;margin-top:2px;}
+.acnt{margin-left:auto;font-size:11px;font-weight:700;color:var(--danger);background:var(--s0bg);padding:2px 6px;border-radius:8px;white-space:nowrap;}
+
+/* CRITERIA */
+.crit-tbl{width:100%;border-collapse:collapse;font-size:13px;line-height:1.6;}
+.crit-tbl th{background:var(--navy);color:#fff;padding:10px 13px;text-align:left;}
+.crit-tbl td{padding:10px 13px;border-bottom:1px solid var(--border);vertical-align:top;}
+.crit-tbl tr:last-child td{border-bottom:none;}
+.prob-tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+.prob-tbl th{background:var(--navy2);color:#fff;padding:9px 12px;text-align:left;}
+.prob-tbl td{padding:9px 12px;border-bottom:1px solid var(--bg3);vertical-align:top;}
+.prob-tbl tr:last-child td{border-bottom:none;}
+.prob-tbl tr:hover td{background:rgba(0,180,216,.04);}
+
+/* DEPT BADGE */
+.dept-chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;background:rgba(44,116,179,.1);color:var(--sky);border:1px solid rgba(44,116,179,.2);white-space:nowrap;}
+
+/* ═══ MULTI-SELECT DROPDOWN ═══ */
+.msdrop{position:relative;display:inline-block;}
+.msdrop-btn{
+  display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:5px;
+  border:1.5px solid var(--border);background:var(--bg);color:var(--t1);
+  font-family:'Sarabun',sans-serif;font-size:12px;cursor:pointer;
+  min-width:120px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:border-color .15s;user-select:none;
+}
+.msdrop-btn:hover,.msdrop-btn.open{border-color:var(--sky);color:var(--sky);}
+.msdrop-btn .arr{margin-left:auto;font-size:10px;transition:transform .2s;flex-shrink:0;}
+.msdrop-btn.open .arr{transform:rotate(180deg);}
+.msdrop-menu{
+  position:absolute;top:calc(100% + 4px);left:0;z-index:400;
+  background:#fff;border:1.5px solid var(--sky);border-radius:8px;
+  box-shadow:0 8px 24px rgba(10,38,71,.18);min-width:200px;max-width:280px;
+  max-height:260px;overflow-y:auto;display:none;
+}
+.msdrop-menu.show{display:block;}
+.msdrop-search{
+  position:sticky;top:0;background:#fff;padding:7px 10px;border-bottom:1px solid var(--bg3);
+}
+.msdrop-search input{
+  width:100%;padding:4px 8px;border:1.5px solid var(--border);border-radius:5px;
+  font-family:'Sarabun',sans-serif;font-size:12px;outline:none;
+}
+.msdrop-search input:focus{border-color:var(--sky);}
+.msdrop-actions{
+  display:flex;gap:6px;padding:5px 10px;border-bottom:1px solid var(--bg3);
+  position:sticky;top:40px;background:#fff;
+}
+.msdrop-action{font-size:11px;color:var(--sky);cursor:pointer;padding:2px 5px;border-radius:4px;}
+.msdrop-action:hover{background:var(--bg3);}
+.msdrop-item{
+  display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;
+  font-size:12px;color:var(--t1);transition:background .1s;
+}
+.msdrop-item:hover{background:var(--bg3);}
+.msdrop-item input[type=checkbox]{
+  width:14px;height:14px;accent-color:var(--sky);flex-shrink:0;cursor:pointer;
+}
+.msdrop-item label{cursor:pointer;flex:1;}
+.msdrop-cnt{
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--sky);color:#fff;border-radius:9px;font-size:10px;font-weight:700;
+  min-width:16px;height:16px;padding:0 4px;margin-left:4px;flex-shrink:0;
+}
+.msdrop-empty{padding:10px 12px;font-size:12px;color:var(--t3);text-align:center;}
+
+/* Active filter tags */
+.filter-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;}
+.ftag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;background:rgba(44,116,179,.1);color:var(--sky);border:1px solid rgba(44,116,179,.25);}
+.ftag .fx{cursor:pointer;opacity:.7;font-size:12px;line-height:1;}
+.ftag .fx:hover{opacity:1;color:var(--danger);}
+
+/* Errors page - grouped by doctor */
+.doc-err-card{
+  background:var(--bg2);border-radius:var(--r);box-shadow:var(--sh);
+  margin-bottom:12px;overflow:hidden;
+}
+.doc-err-head{
+  display:flex;align-items:center;gap:10px;padding:12px 16px;
+  background:linear-gradient(90deg,var(--bg4),var(--bg2));
+  border-bottom:2px solid var(--bg3);cursor:pointer;
+  transition:background .15s;
+}
+.doc-err-head:hover{background:linear-gradient(90deg,var(--bg3),var(--bg2));}
+.doc-err-name{font-size:14px;font-weight:700;color:var(--navy);flex:1;}
+.doc-err-toggle{font-size:12px;color:var(--t3);transition:transform .2s;}
+.doc-err-body{display:none;}
+.doc-err-body.open{display:block;}
+.doc-score-row{
+  display:grid;grid-template-columns:80px 1fr;
+  border-bottom:1px solid var(--bg3);
+}
+.doc-score-row:last-child{border-bottom:none;}
+.doc-score-label{
+  padding:8px 12px;background:var(--bg4);font-size:12px;font-weight:600;
+  display:flex;align-items:center;gap:6px;border-right:1px solid var(--bg3);
+}
+
+/* Responsive improvements */
+@media(max-width:600px){
+  .msdrop-btn{min-width:90px;max-width:140px;font-size:11px;}
+  .msdrop-menu{max-width:240px;}
+  .doc-score-row{grid-template-columns:1fr;}
+  .doc-score-label{border-right:none;border-bottom:1px solid var(--bg3);}
+}
+
+/* PROGRESS */
+.pwrap{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.pfill{height:100%;border-radius:3px;transition:width .4s;}
+
+/* TOAST */
+.toast{position:fixed;bottom:18px;right:18px;background:var(--navy2);color:#fff;padding:10px 15px;border-radius:8px;font-size:13px;font-weight:500;box-shadow:var(--shlg);z-index:9998;display:none;max-width:290px;animation:slideUp .3s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* LOADING */
+.lbar{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);z-index:9999;transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+.lbar.active{transform:scaleX(.7);}.lbar.done{transform:scaleX(1);transition:transform .1s;}
+
+/* MISC */
+.empty{text-align:center;padding:44px 16px;color:var(--t3);}
+.empty .ei{font-size:38px;margin-bottom:9px;}
+.empty h3{font-size:14px;color:var(--t2);margin-bottom:4px;}
+.tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:11px;font-weight:600;}
+.tok{background:#E8F5E9;color:#2E7D32;}.twarn{background:#FFF3E0;color:#E65100;}.terr{background:#FFEBEE;color:#C62828;}
+.info-box{background:rgba(0,180,216,.07);border:1px solid rgba(0,180,216,.25);border-radius:7px;padding:9px 13px;font-size:12px;color:var(--navy2);margin-bottom:12px;}
+
+/* FOOTER */
+.footer{text-align:center;padding:9px;background:var(--navy);color:rgba(255,255,255,.4);font-size:10px;line-height:1.7;}
+.footer strong{color:rgba(255,255,255,.65);}
+
+/* OVERLAY */
+.soverlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:299;display:none;}
+.soverlay.show{display:block;}
+
+/* MOBILE */
+@media(max-width:768px){
+  .sidebar{position:fixed;top:56px;left:0;bottom:0;z-index:300;transform:translateX(-100%);width:215px!important;min-width:215px!important;}
+  .sidebar.open{transform:translateX(0);box-shadow:4px 0 20px rgba(0,0,0,.3);}
+  .sidebar.collapsed{transform:translateX(-100%);}
+  .main{padding:11px 13px;}
+  .cgrid,.cgrid3{grid-template-columns:1fr;}
+  .ttxt .sub{display:none;}
+  .sgrid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:480px){.lcard{padding:24px 18px;}}
+@media print{.topbar,.sidebar,.fbar,.pag,.btn,.ham{display:none!important;}.main{padding:0;}.card{box-shadow:none;border:1px solid #ccc;}}
+/* ── MANUAL SCORING ─── */
+.score-sel{padding:3px 7px;border-radius:5px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:12px;cursor:pointer;outline:none;background:var(--bg);color:var(--t1);transition:border-color .15s;}
+.score-sel:focus{border-color:var(--sky);}
+.score-sel.changed{border-color:var(--warn);background:#FFFDE7;}
+.score-note{padding:3px 7px;border-radius:5px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:11px;width:120px;outline:none;}
+.score-note:focus{border-color:var(--sky);}
+tr.score-changed{background:rgba(230,126,34,.07)!important;}
+tr.score-changed:hover{background:rgba(230,126,34,.13)!important;}
+.auto-badge-sc{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--bg3);color:var(--t3);margin-left:3px;}
+.change-log-item{padding:6px 10px;border-bottom:1px solid var(--bg3);font-size:12px;}
+.change-log-item:last-child{border-bottom:none;}
+
+/* ── PDF FEEDBACK ─── */
+.feedback-sel-box{background:var(--bg4);border-radius:8px;padding:14px 16px;margin-bottom:12px;}
+.fb-preview{background:#fff;border:1px solid var(--border);border-radius:8px;padding:20px 24px;max-height:600px;overflow-y:auto;}
+@media print{
+  body>*:not(#printArea){display:none!important;}
+  #printArea{display:block!important;padding:0;}
+  .print-page{page-break-after:always;padding:16mm 18mm;font-family:'Sarabun',sans-serif;font-size:10pt;line-height:1.6;}
+  .print-page:last-child{page-break-after:avoid;}
+  .no-print{display:none!important;}
+}
+#printArea{display:none;}
+.print-header{border-bottom:2px solid #0A2647;padding-bottom:8px;margin-bottom:12px;}
+.print-title{font-size:14pt;font-weight:700;color:#0A2647;}
+.print-sub{font-size:10pt;color:#555;}
+.print-section{margin-top:12px;border:1px solid #ddd;border-radius:6px;overflow:hidden;}
+.print-section-head{background:#0A2647;color:#fff;padding:6px 12px;font-size:10pt;font-weight:700;}
+.print-section-body{padding:8px 12px;}
+.print-stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.print-stat{border:1px solid #ddd;border-radius:5px;padding:6px 12px;text-align:center;min-width:80px;}
+.print-stat .val{font-size:18pt;font-weight:700;}
+.print-stat .lbl{font-size:8pt;color:#666;}
+.print-case-table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:6px;}
+.print-case-table th{background:#144272;color:#fff;padding:5px 8px;text-align:left;}
+.print-case-table td{padding:4px 8px;border-bottom:1px solid #eee;vertical-align:top;}
+.print-footer{margin-top:16px;border-top:1px solid #ddd;padding-top:8px;font-size:8pt;color:#888;display:flex;justify-content:space-between;}
+.sign-box{margin-top:20px;display:flex;justify-content:flex-end;}
+.sign-line{border-top:1px solid #333;width:200px;padding-top:4px;text-align:center;font-size:9pt;}
+
+/* ── PDX CHECK ─── */
+.pdx-row-ok{background:rgba(39,174,96,.05);}
+.pdx-row-warn{background:rgba(230,126,34,.07);}
+.pdx-row-err{background:rgba(192,57,43,.07);}
+.pdx-tag{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.pdx-ok{background:#E8F5E9;color:#2E7D32;}.pdx-warn{background:#FFF3E0;color:#E65100;}.pdx-err{background:#FFEBEE;color:#C62828;}
+
+/* ── BULK RULE OVERRIDE ─── */
+.bulk-panel{background:linear-gradient(135deg,rgba(10,38,71,.04),rgba(44,116,179,.06));border:1.5px solid rgba(44,116,179,.25);border-radius:var(--r);padding:15px 17px;margin-bottom:13px;}
+.bulk-panel .ctitle{color:var(--navy2);margin-bottom:12px;}
+.bulk-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
+.bulk-row label{font-size:12px;font-weight:600;color:var(--t2);white-space:nowrap;}
+.bulk-input{padding:6px 10px;border-radius:6px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:13px;outline:none;background:#fff;color:var(--t1);transition:border-color .2s;}
+.bulk-input:focus{border-color:var(--sky);}
+.bulk-input.wide{min-width:220px;}
+.bulk-preview-box{background:#fff;border:1px solid var(--border);border-radius:7px;padding:10px 13px;font-size:12px;color:var(--t2);min-height:36px;margin-bottom:10px;}
+.bulk-preview-box .cnt{font-size:20px;font-weight:700;color:var(--sky);}
+.bulk-preview-box .none{color:var(--t3);font-style:italic;}
+.bulk-rule-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(44,116,179,.1);border:1px solid rgba(44,116,179,.25);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;color:var(--navy2);margin:2px;}
+.bulk-rule-chip .del{cursor:pointer;color:var(--danger);font-size:13px;line-height:1;}
+.bulk-rule-chip .del:hover{opacity:.7;}
+.rule-list{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;min-height:28px;}
+.rule-list:empty::before{content:'ยังไม่มีกฎ — เพิ่มกฎด้านบน';font-size:11px;color:var(--t3);font-style:italic;align-self:center;}
+
+/* ── BACKUP/RESTORE ─── */
+.backup-card{background:var(--bg2);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.backup-icon{font-size:28px;flex-shrink:0;}
+.backup-info{flex:1;min-width:160px;}
+.backup-title{font-size:14px;font-weight:700;color:var(--navy);}
+.backup-desc{font-size:12px;color:var(--t3);margin-top:3px;}
+.file-drop-zone{border:2px dashed var(--border);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;transition:all .2s;}
+.file-drop-zone:hover{border-color:var(--sky);background:rgba(44,116,179,.03);}
+
+</style>
+</head>
+<body>
+<div class="lbar" id="lbar"></div>
+<div class="soverlay" id="sov" onclick="closeSB()"></div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="lcard">
+    <div class="llogo">🩺</div>
+    <div class="ltitle">ระบบตรวจสอบคุณภาพคำวินิจฉัยโรค</div>
+    <div class="lsub">งานเวชระเบียนและข้อมูลทางการแพทย์ · โรงพยาบาลบึงกาฬ</div>
+    <div class="lfield"><label>ชื่อผู้ใช้งาน</label>
+      <input type="text" id="lu" placeholder="Username" autocomplete="username" onkeydown="if(event.key==='Enter')login()"></div>
+    <div class="lfield"><label>รหัสผ่าน</label>
+      <input type="password" id="lp" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div>
+    <button class="lbtn" onclick="login()">🔐 เข้าสู่ระบบ</button>
+    <div class="lerr" id="lerr"></div>
+  </div>
+  <div class="lfooter">พัฒนาโดย <strong>นางสาวนุธิดา จันดา</strong><br>นักวิชาการสาธารณสุข (เวชสถิติ) · โรงพยาบาลบึงกาฬ</div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+<div class="topbar">
+  <div class="tbrand">
+    <button class="ham" onclick="toggleSB()">☰</button>
+    <div class="ticon">🩺</div>
+    <div class="ttxt"><div class="title">ระบบตรวจสอบคุณภาพคำวินิจฉัยโรค</div><div class="sub">DIAGNOSIS TEXT AUDIT · โรงพยาบาลบึงกาฬ</div></div>
+  </div>
+  <div class="tright">
+    <select class="msel" id="gSel" onchange="switchMonth(this.value)"><option value="">— ทุกเดือน —</option></select>
+    <button class="logbtn" onclick="logout()">🚪 ออก</button>
+  </div>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="sb">
+  <div class="nsec">เมนูหลัก</div>
+  <div class="ni active" onclick="showPage('dash')"><span class="ico">📊</span>ภาพรวม Dashboard</div>
+  <div class="ni" onclick="showPage('upload')"><span class="ico">📁</span>นำเข้าข้อมูล</div>
+  <div class="nsec">วิเคราะห์</div>
+  <div class="ni" onclick="showPage('errors')"><span class="ico">⚠️</span>รายการผิดพลาด</div>
+  <div class="ni" onclick="showPage('doctors')"><span class="ico">👨‍⚕️</span>สรุปรายแพทย์</div>
+  <div class="ni" onclick="showPage('depts')"><span class="ico">🏥</span>สรุปรายแผนก</div>
+  <div class="ni" onclick="showPage('abbrev')"><span class="ico">📖</span>พจนานุกรมคำย่อ</div>
+  <div class="nsec">รายงาน</div>
+  <div class="ni" onclick="showPage('trend')"><span class="ico">📈</span>แนวโน้มรายเดือน</div>
+  <div class="ni" onclick="showPage('problems')"><span class="ico">⚠️</span>ปัญหาที่พบบ่อย</div>
+  <div class="ni" onclick="showPage('months')"><span class="ico">🗂️</span>จัดการข้อมูล</div>
+  <div class="ni" onclick="showPage('criteria')"><span class="ico">📋</span>เกณฑ์การให้คะแนน</div>
+  <div class="nsec">เครื่องมือ</div>
+  <div class="ni" onclick="showPage('scoring')"><span class="ico">✏️</span>ให้คะแนนด้วยตนเอง</div>
+  <div class="ni" onclick="showPage('feedback')"><span class="ico">📄</span>รายงานคืนข้อมูลแพทย์</div>
+  <div class="ni" onclick="showPage('pdx')"><span class="ico">🔍</span>ตรวจ PDX Completeness</div>
+  <div class="ni" onclick="showPage('backup')"><span class="ico">💾</span>สำรองและแชร์ข้อมูล</div>
+</nav>
+
+<main class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dash">
+  <div class="shead">📊 ภาพรวมคุณภาพคำวินิจฉัยโรค
+    <div class="shr">
+      <span id="dashML" style="font-size:12px;color:var(--t3);font-weight:400;"></span>
+      <button class="btn bs bsm" onclick="exportAll()">⬇ Export Excel</button>
+    </div>
+  </div>
+  <!-- Dept filter for dashboard -->
+  <div class="fbar">
+    <div class="msdrop" id="msd_dashDept">
+      <div class="msdrop-btn" onclick="toggleMS('msd_dashDept')"><span id="msd_dashDept_lbl">🏥 แผนก</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_dashDept_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาแผนก..." oninput="filterMSItems('msd_dashDept',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_dashDept')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_dashDept')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_dashDept_list"></div>
+      </div>
+    </div>
+    <span id="dashInfo" style="font-size:11px;color:var(--t3);align-self:center;margin-left:auto;"></span>
+  </div>
+  <div class="sgrid" id="statGrid">
+    <div class="empty" style="grid-column:1/-1;padding:30px 0;"><div class="ei">📂</div><h3>ยังไม่มีข้อมูล</h3><p>กรุณานำเข้าไฟล์ก่อน</p>
+      <button class="btn bp" style="margin-top:10px;" onclick="showPage('upload')">+ นำเข้าข้อมูล</button></div>
+  </div>
+  <div class="cgrid" id="dashCharts">
+    <div class="card"><div class="ctitle">📊 การกระจายคะแนน</div><div class="cwrap"><canvas id="scoreChart"></canvas></div></div>
+    <div class="card"><div class="ctitle">🔴 ประเภทข้อผิดพลาด (Top 8)</div><div class="cwrap"><canvas id="errTypeChart"></canvas></div></div>
+  </div>
+  <!-- Department breakdown -->
+  <div class="card" id="deptBreakCard">
+    <div class="ctitle">🏥 สรุปคุณภาพรายแผนก <span class="ctag">Top 10 ที่มีข้อผิดพลาด</span></div>
+    <div class="cwrap" style="height:220px;"><canvas id="deptChart"></canvas></div>
+  </div>
+  <div class="card"><div class="ctitle">👨‍⚕️ แพทย์ที่มีข้อผิดพลาดสูงสุด <span class="ctag">Top 10</span></div><div id="topDocList"></div></div>
+</div>
+
+<!-- UPLOAD -->
+<div class="page" id="page-upload">
+  <div class="shead">📁 นำเข้าข้อมูลรายเดือน</div>
+  <div class="card">
+    <div class="info-box">
+      📌 รองรับ 2 รูปแบบ: <strong>(1) ไฟล์ที่มีคอลัมน์คะแนน 0–4</strong> และ <strong>(2) ไฟล์ export จาก HOSxP SQL</strong> (vstdate, sent_dep, doctor, diag_text, diag_text_dent, pdx, dx0–dx5) — ระบบจะ auto-detect รูปแบบและ merge คำวินิจฉัยจากทั้ง 2 ตารางอัตโนมัติ
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:13px;align-items:flex-end;">
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--t3);margin-bottom:5px;">เดือน-ปี (auto-detect จาก vstdate)</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="month" id="upMonth" style="padding:6px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:13px;outline:none;">
+          <span class="abadge" id="adbadge" style="display:none;">⚡ Auto</span>
+          <span class="fmtbadge" id="fmtbadge" style="display:none;"></span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--t3);margin-bottom:5px;">ชื่อชุดข้อมูล (ไม่บังคับ)</div>
+        <input type="text" id="upLabel" placeholder="เช่น มีนาคม 2569" style="padding:6px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:13px;width:180px;outline:none;">
+      </div>
+    </div>
+    <div class="uzone" id="uzone" onclick="document.getElementById('fileInput').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <div style="font-size:38px;margin-bottom:9px;">📂</div>
+      <h2>คลิกหรือลากไฟล์ Excel มาวางที่นี่</h2>
+      <p style="margin-top:5px;">รองรับ .xls และ .xlsx</p>
+      <p style="margin-top:4px;font-size:11px;">⚡ บันทึกลง Browser — นำเข้าครั้งเดียว ดูได้ตลอด ไม่ต้องเชื่อมต่อ Server</p>
+    </div>
+    <input type="file" id="fileInput" accept=".xls,.xlsx" onchange="handleFile(this.files[0])">
+    <div id="upPreview"></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📋 รูปแบบไฟล์ที่รองรับ</div>
+    <div class="twrap"><table>
+      <thead><tr><th>รูปแบบ</th><th>คอลัมน์หลัก</th><th>หมายเหตุ</th></tr></thead>
+      <tbody>
+        <tr><td><strong>รูปแบบ A: ไฟล์มีคะแนน</strong></td><td><code>vstdate, hn, doctor, diag_text, 0, 1, 2, 3, 4</code></td><td>คะแนนอยู่ในคอลัมน์ชื่อ 0–4 หรือ "score"</td></tr>
+        <tr><td><strong>รูปแบบ B: HOSxP SQL Export</strong></td><td><code>vstdate, sent_dep, doctor, diag_text, diag_text_dent, pdx, dx0–dx5</code></td><td>ระบบ auto-score จากคำวินิจฉัย · merge diag_text+diag_text_dent ให้อัตโนมัติ</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+</div>
+
+<!-- ERRORS -->
+<div class="page" id="page-errors">
+  <div class="shead">⚠️ รายการคำวินิจฉัยที่ผิดพลาด
+    <div class="shr">
+      <span id="errViewLabel" style="font-size:11px;color:var(--t3);"></span>
+      <button class="btn bs bsm" onclick="exportErrOnly()">⬇ Export</button>
+    </div>
+  </div>
+
+  <!-- Filter bar with multi-select -->
+  <div class="fbar" id="errFbar">
+    <!-- Month -->
+    <div class="msdrop" id="msd_em">
+      <div class="msdrop-btn" onclick="toggleMS('msd_em')">
+        <span id="msd_em_lbl">📅 เดือน</span>
+        <span class="arr">▾</span>
+      </div>
+      <div class="msdrop-menu" id="msd_em_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_em',this.value)"></div>
+        <div class="msdrop-actions">
+          <span class="msdrop-action" onclick="selectAllMS('msd_em')">เลือกทั้งหมด</span>
+          <span class="msdrop-action" onclick="clearMS('msd_em')">ล้าง</span>
+        </div>
+        <div class="msdrop-list" id="msd_em_list"></div>
+      </div>
+    </div>
+    <!-- Dept -->
+    <div class="msdrop" id="msd_ed">
+      <div class="msdrop-btn" onclick="toggleMS('msd_ed')">
+        <span id="msd_ed_lbl">🏥 แผนก</span><span class="arr">▾</span>
+      </div>
+      <div class="msdrop-menu" id="msd_ed_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาแผนก..." oninput="filterMSItems('msd_ed',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_ed')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_ed')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_ed_list"></div>
+      </div>
+    </div>
+    <!-- Doctor -->
+    <div class="msdrop" id="msd_edoc">
+      <div class="msdrop-btn" onclick="toggleMS('msd_edoc')">
+        <span id="msd_edoc_lbl">👨‍⚕️ แพทย์</span><span class="arr">▾</span>
+      </div>
+      <div class="msdrop-menu" id="msd_edoc_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาชื่อแพทย์..." oninput="filterMSItems('msd_edoc',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_edoc')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_edoc')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_edoc_list"></div>
+      </div>
+    </div>
+    <!-- Score -->
+    <div class="msdrop" id="msd_esc">
+      <div class="msdrop-btn" onclick="toggleMS('msd_esc')">
+        <span id="msd_esc_lbl">⭐ คะแนน</span><span class="arr">▾</span>
+      </div>
+      <div class="msdrop-menu" id="msd_esc_menu">
+        <div class="msdrop-list" id="msd_esc_list"></div>
+      </div>
+    </div>
+    <!-- Error type -->
+    <div class="msdrop" id="msd_eet">
+      <div class="msdrop-btn" onclick="toggleMS('msd_eet')">
+        <span id="msd_eet_lbl">🔴 ประเภทผิดพลาด</span><span class="arr">▾</span>
+      </div>
+      <div class="msdrop-menu" id="msd_eet_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_eet',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_eet')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_eet')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_eet_list"></div>
+      </div>
+    </div>
+    <!-- Date range -->
+    <span class="flbl">📅</span>
+    <input type="date" id="ef_fr" onchange="renderErrors()">
+    <span class="flbl">—</span>
+    <input type="date" id="ef_to" onchange="renderErrors()">
+    <button class="btn bo bsm" onclick="clrEF()">✕ ล้างทั้งหมด</button>
+    <input type="text" id="ef_q" placeholder="🔍 ค้นหา..." style="min-width:130px;" oninput="renderErrors()">
+    <span id="errCnt" style="font-size:11px;color:var(--t3);margin-left:auto;align-self:center;white-space:nowrap;"></span>
+  </div>
+  <!-- Active filter tags -->
+  <div class="filter-tags" id="errFilterTags"></div>
+
+  <!-- Content: grouped by doctor (default) or individual case list (when filtered) -->
+  <div id="errGrouped"></div>
+  <div id="errCaseList" style="display:none;">
+    <div class="card" style="padding:0;">
+      <div class="twrap"><table>
+        <thead><tr><th>#</th><th>วันที่</th><th>แผนก</th><th>HN</th><th>แพทย์</th>
+          <th>คะแนน</th><th>ประเภทผิดพลาด</th><th>คำวินิจฉัย</th><th>คำย่อ</th><th>แนวทางแก้ไข</th></tr></thead>
+        <tbody id="errTbody"></tbody>
+      </table></div>
+      <div class="pag" id="errPag"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCTORS -->
+<div class="page" id="page-doctors">
+  <div class="shead">👨‍⚕️ สรุปรายแพทย์
+    <div class="shr"><button class="btn bs bsm" onclick="exportDoctors()">⬇ Export</button></div>
+  </div>
+  <div class="info-box">📐 <strong>สูตร:</strong> คะแนนรวม = Σ(n×score) · คะแนนเต็ม = Visit×4 · <strong>ร้อยละ = คะแนนรวม/คะแนนเต็ม×100</strong></div>
+  <div class="fbar">
+    <!-- Month multi-select -->
+    <div class="msdrop" id="msd_dm">
+      <div class="msdrop-btn" onclick="toggleMS('msd_dm')"><span id="msd_dm_lbl">📅 เดือน</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_dm_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_dm',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_dm')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_dm')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_dm_list"></div>
+      </div>
+    </div>
+    <!-- Dept multi-select -->
+    <div class="msdrop" id="msd_ddept">
+      <div class="msdrop-btn" onclick="toggleMS('msd_ddept')"><span id="msd_ddept_lbl">🏥 แผนก</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_ddept_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาแผนก..." oninput="filterMSItems('msd_ddept',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_ddept')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_ddept')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_ddept_list"></div>
+      </div>
+    </div>
+    <!-- Doctor multi-select -->
+    <div class="msdrop" id="msd_ddoc">
+      <div class="msdrop-btn" onclick="toggleMS('msd_ddoc')"><span id="msd_ddoc_lbl">👨‍⚕️ แพทย์</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_ddoc_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาชื่อแพทย์..." oninput="filterMSItems('msd_ddoc',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_ddoc')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_ddoc')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_ddoc_list"></div>
+      </div>
+    </div>
+    <span class="flbl">📅</span>
+    <input type="date" id="df_fr" onchange="renderDoctors()">
+    <span class="flbl">—</span>
+    <input type="date" id="df_to" onchange="renderDoctors()">
+    <button class="btn bo bsm" onclick="clrDF()">✕ ล้าง</button>
+    <input type="text" id="df_q" placeholder="🔍 ค้นหา..." oninput="renderDoctors()" style="min-width:120px;">
+    <select id="df_sort" onchange="renderDoctors()">
+      <option value="err_d">ผิดพลาด ↓</option><option value="err_a">ผิดพลาด ↑</option>
+      <option value="pct_d">ร้อยละ ↓</option><option value="pct_a">ร้อยละ ↑</option>
+      <option value="name">ชื่อ A-Z</option>
+    </select>
+  </div>
+  <div class="filter-tags" id="docFilterTags"></div>
+  <div id="docList"></div>
+</div>
+
+<!-- DEPTS -->
+<div class="page" id="page-depts">
+  <div class="shead">🏥 สรุปรายแผนก
+    <div class="shr"><button class="btn bs bsm" onclick="exportDepts()">⬇ Export</button></div>
+  </div>
+  <div class="fbar">
+    <div class="msdrop" id="msd_depM">
+      <div class="msdrop-btn" onclick="toggleMS('msd_depM')"><span id="msd_depM_lbl">📅 เดือน</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_depM_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_depM',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_depM')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_depM')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_depM_list"></div>
+      </div>
+    </div>
+    <span class="flbl">📅</span>
+    <input type="date" id="dep_fr" onchange="renderDepts()">
+    <span class="flbl">—</span>
+    <input type="date" id="dep_to" onchange="renderDepts()">
+    <button class="btn bo bsm" onclick="clrDEP()">✕ ล้าง</button>
+    <input type="text" id="dep_q" placeholder="🔍 ค้นหาแผนก..." oninput="renderDepts()" style="min-width:130px;">
+    <select id="dep_sort" onchange="renderDepts()">
+      <option value="err_d">ข้อผิดพลาด ↓</option><option value="pct_a">ร้อยละ ↑</option>
+      <option value="pct_d">ร้อยละ ↓</option><option value="name">ชื่อ A-Z</option>
+    </select>
+  </div>
+  <div class="card"><div class="ctitle">📊 เปรียบเทียบคุณภาพรายแผนก (ร้อยละ)</div><div class="cwrap"><canvas id="deptCompChart"></canvas></div></div>
+  <div id="deptList"></div>
+</div>
+
+<!-- ABBREV -->
+<div class="page" id="page-abbrev">
+  <div class="shead">📖 พจนานุกรมคำย่อทางการแพทย์ <span style="font-size:12px;color:var(--t3);font-weight:400;">(รวมทุกเดือน · ไม่รวม R/O, RT, LT)</span></div>
+  <div class="fbar">
+    <input type="text" id="ab_q" placeholder="🔍 ค้นหาคำย่อ..." oninput="renderAbbrev()" style="min-width:180px;">
+    <select id="ab_sort" onchange="renderAbbrev()"><option value="freq">ตามความถี่</option><option value="az">A-Z</option></select>
+    <span id="abCnt" style="font-size:12px;color:var(--t3);margin-left:auto;align-self:center;"></span>
+  </div>
+  <div class="aggrid" id="abGrid"></div>
+</div>
+
+<!-- TREND -->
+<div class="page" id="page-trend">
+  <div class="shead">📈 แนวโน้มรายเดือน <span style="font-size:12px;color:var(--t3);font-weight:400;">(ยึดจาก vstdate)</span></div>
+  <div class="fbar">
+    <div class="msdrop" id="msd_trDept">
+      <div class="msdrop-btn" onclick="toggleMS('msd_trDept')"><span id="msd_trDept_lbl">🏥 แผนก</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_trDept_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาแผนก..." oninput="filterMSItems('msd_trDept',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_trDept')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_trDept')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_trDept_list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="cgrid">
+    <div class="card"><div class="ctitle">ร้อยละ และคะแนนเฉลี่ยรายเดือน</div><div class="cwrap"><canvas id="trendChart"></canvas></div></div>
+    <div class="card"><div class="ctitle">จำนวนและข้อผิดพลาดรายเดือน</div><div class="cwrap"><canvas id="trendCntChart"></canvas></div></div>
+  </div>
+  <div class="card"><div class="ctitle">ตารางเปรียบเทียบรายเดือน</div>
+    <div class="twrap"><table>
+      <thead><tr><th>เดือน (vstdate)</th><th>Visit</th><th>คะแนนรวม</th><th>คะแนนเต็ม</th><th>ร้อยละ</th>
+        <th>คะแนน 0</th><th>คะแนน 1</th><th>คะแนน 2</th><th>คะแนน 3</th><th>คะแนน 4</th><th>คุณภาพ</th></tr></thead>
+      <tbody id="trendTbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- PROBLEMS BY MONTH -->
+<div class="page" id="page-problems">
+  <div class="shead">⚠️ ปัญหาที่พบบ่อยรายเดือน <span style="font-size:12px;color:var(--t3);font-weight:400;">(จากข้อมูลจริงของเดือนที่เลือก)</span></div>
+  <div class="fbar">
+    <div class="msdrop" id="msd_probM">
+      <div class="msdrop-btn" onclick="toggleMS('msd_probM')"><span id="msd_probM_lbl">📅 เดือน</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_probM_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_probM',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_probM')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_probM')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_probM_list"></div>
+      </div>
+    </div>
+    <div class="msdrop" id="msd_probDept">
+      <div class="msdrop-btn" onclick="toggleMS('msd_probDept')"><span id="msd_probDept_lbl">🏥 แผนก</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_probDept_menu">
+        <div class="msdrop-search"><input type="text" placeholder="ค้นหาแผนก..." oninput="filterMSItems('msd_probDept',this.value)"></div>
+        <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_probDept')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_probDept')">ล้าง</span></div>
+        <div class="msdrop-list" id="msd_probDept_list"></div>
+      </div>
+    </div>
+    <span id="probInfo" style="font-size:11px;color:var(--t3);margin-left:auto;align-self:center;"></span>
+  </div>
+  <div id="probContent"></div>
+</div>
+
+<!-- MONTHS MANAGE -->
+<div class="page" id="page-months">
+  <div class="shead">🗂️ จัดการข้อมูลรายเดือน</div>
+  <div id="monthList"></div>
+</div>
+
+<!-- CRITERIA -->
+<div class="page" id="page-criteria">
+  <div class="shead">📋 เกณฑ์การตรวจสอบและประเมินคะแนนคุณภาพการบันทึกคำวินิจฉัยโรค</div>
+  <div class="card">
+    <div class="ctitle">หลักเกณฑ์การประเมินคะแนนคุณภาพ</div>
+    <div class="twrap">
+      <table class="crit-tbl">
+        <thead><tr><th style="width:130px;">หัวข้อ</th><th>การประเมินคะแนนคุณภาพ</th></tr></thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:600;color:var(--navy);vertical-align:top;">คำวินิจฉัยโรค</td>
+            <td>
+              <div style="margin-bottom:8px;color:var(--t3);font-style:italic;font-size:12px;"><strong>ไม่ประเมิน NA</strong> : กรณีผู้ป่วยไม่มีโรคใดๆ อยู่เลย</div>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <tr style="border-bottom:1px solid var(--bg3);"><td style="padding:7px 10px;width:110px;"><span class="sb sb0">คะแนน 0</span></td><td style="padding:7px 10px;">ไม่บันทึกคำวินิจฉัยโรค <strong>หรือ</strong> ใช้รหัส ICD แทนคำวินิจฉัยโรค <strong>หรือ</strong> ใช้คำบรรยายรหัส ICD แทนคำวินิจฉัยโรค</td></tr>
+                <tr style="border-bottom:1px solid var(--bg3);"><td style="padding:7px 10px;"><span class="sb sb1">คะแนน 1</span></td><td style="padding:7px 10px;">บันทึกคำวินิจฉัยโรค<strong>ไม่ครบ</strong>ตามจำนวนโรคทั้งหมดที่ผู้ป่วยเป็นอยู่ในปัจจุบัน</td></tr>
+                <tr style="border-bottom:1px solid var(--bg3);"><td style="padding:7px 10px;"><span class="sb sb2">คะแนน 2</span></td><td style="padding:7px 10px;">บันทึกครบแต่บางคำกำกวม ขาดรายละเอียดชนิดโรคหรือตำแหน่งโรค</td></tr>
+                <tr style="border-bottom:1px solid var(--bg3);"><td style="padding:7px 10px;"><span class="sb sb3">คะแนน 3</span></td><td style="padding:7px 10px;">บันทึกครบ รายละเอียดครบ <strong>แต่มีบางคำวินิจฉัยเป็นคำย่อหรืออ่านไม่ออก</strong></td></tr>
+                <tr><td style="padding:7px 10px;"><span class="sb sb4">คะแนน 4</span></td><td style="padding:7px 10px;">บันทึกครบ รายละเอียดครบ ไม่มีคำย่อ ลายมืออ่านได้ชัดเจน</td></tr>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">📐 สูตรคำนวณ</div>
+    <div style="background:var(--bg4);border-radius:8px;padding:13px 15px;font-size:13px;line-height:2.1;">
+      <div>• <strong>คะแนนรวม</strong> = (n₀×0) + (n₁×1) + (n₂×2) + (n₃×3) + (n₄×4)</div>
+      <div>• <strong>คะแนนเต็ม</strong> = จำนวน Visit ทั้งหมด × 4</div>
+      <div>• <strong>ร้อยละ</strong> = (คะแนนรวม ÷ คะแนนเต็ม) × 100</div>
+      <div style="margin-top:8px;padding:8px 12px;background:rgba(39,174,96,.1);border-radius:6px;border-left:3px solid var(--success);">
+        <strong>เกณฑ์:</strong> ร้อยละ ≥ 80% = ดี &nbsp;|&nbsp; ≥ 60% = พอใช้ &nbsp;|&nbsp; &lt;60% = ต้องปรับปรุง
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">⚠️ ปัญหาที่พบบ่อย (Static) และแนวทางการแก้ไข</div>
+    <div class="twrap">
+      <table class="prob-tbl">
+        <thead><tr><th style="width:50%;">ปัญหาที่พบ</th><th>วิธีปฏิบัติ / แนวทางการแก้ไข</th></tr></thead>
+        <tbody>
+          <tr><td>1. ใช้รหัส ICD แทนคำวินิจฉัยโรค เช่น Z027</td><td>ไม่ใช้รหัส ICD แทนคำวินิจฉัยโรค</td></tr>
+          <tr><td>2. ใช้คำบรรยายรหัส ICD เช่น other fecal abnormality</td><td>ไม่ใช้คำบรรยายรหัส ICD แทนคำวินิจฉัยโรค</td></tr>
+          <tr><td>3. ใช้ R/O (Ruled out) เป็นคำวินิจฉัยโรค</td><td>สรุปด้วยอาการ/อาการแสดงสำคัญ บันทึก R/O ไว้ใน Physical examination</td></tr>
+          <tr><td>4. บันทึกคำวินิจฉัยโรคไม่ครบ เช่น บันทึก MRI Brain แต่ไม่มีคำวินิจฉัยโรค</td><td>บันทึกทุกโรคที่ผู้ป่วยเป็นอยู่ในปัจจุบันให้ครบ</td></tr>
+          <tr><td>5. คำวินิจฉัยกำกวม เช่น follow up</td><td>ระบุว่า Follow up อะไร เช่น Follow up of fracture</td></tr>
+          <tr><td>6. ขาดรายละเอียดตำแหน่ง เช่น laceration wound</td><td>ระบุตำแหน่ง เช่น laceration wound of left ear</td></tr>
+          <tr><td>7. ใช้คำย่อ หรือคำย่อเดียวกันความหมายต่างกันคนละแผนก เช่น COM ใน ENT vs ศัลยกรรมกระดูก</td><td>บันทึกชื่อโรคเต็มทุกครั้ง ไม่ใช้คำย่อ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<!-- ══ MANUAL SCORING ══ -->
+<div class="page" id="page-scoring">
+  <div class="shead">✏️ ให้คะแนนด้วยตนเอง (Manual Scoring)
+    <div class="shr">
+      <span id="scChangeCnt" style="font-size:11px;color:var(--warn);font-weight:600;"></span>
+      <button class="btn bs bsm" onclick="saveManualScores()">💾 บันทึกการแก้ไข</button>
+      <button class="btn bp bsm" onclick="exportScoringSheet()">⬇ Export</button>
+    </div>
+  </div>
+  <div class="info-box">
+    ✏️ แก้ไขคะแนนได้โดยตรงในตาราง · <strong>Auto</strong> = คะแนนจาก auto-score · เลือกคะแนน 0–4 เพื่อ override · แถวสีเหลือง = มีการแก้ไขที่ยังไม่บันทึก
+  </div>
+
+  <!-- ══ BULK RULE PANEL ══ -->
+  <div class="bulk-panel" id="bulkPanel">
+    <div class="ctitle">⚡ แก้ไขคะแนนเป็นกลุ่ม (Bulk Rule Override)
+      <span class="ctag">สั่งครั้งเดียว แก้ไขทุกรายการที่ตรงเงื่อนไข</span>
+      <button class="btn bo bsm" style="margin-left:auto;" onclick="toggleBulkPanel()">
+        <span id="bulkToggleLbl">▲ ย่อ</span>
+      </button>
+    </div>
+    <div id="bulkPanelBody">
+      <div class="bulk-row">
+        <label>🔍 คำวินิจฉัยมีคำว่า:</label>
+        <input class="bulk-input wide" type="text" id="bulk_keyword" placeholder="เช่น DM, HT, fracture, wound..." oninput="previewBulk()">
+        <label>คะแนน Auto =</label>
+        <select class="bulk-input" id="bulk_from" onchange="previewBulk()">
+          <option value="">ทุกคะแนน</option>
+          <option value="0">0</option><option value="1">1</option>
+          <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+        </select>
+        <label>→ เปลี่ยนเป็น:</label>
+        <select class="bulk-input" id="bulk_to" onchange="previewBulk()">
+          <option value="">เลือกคะแนนใหม่</option>
+          <option value="0">0</option><option value="1">1</option>
+          <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+        </select>
+        <label>หมายเหตุ:</label>
+        <input class="bulk-input" type="text" id="bulk_note" placeholder="เหตุผล (ไม่บังคับ)" style="min-width:160px;">
+      </div>
+
+      <!-- Preview -->
+      <div class="bulk-preview-box" id="bulkPreview">
+        <span class="none">พิมพ์คำค้นและเลือกคะแนนเพื่อดูตัวอย่าง</span>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <button class="btn bk" onclick="applyBulkRule(false)">⚡ นำกฎนี้ไปใช้ทันที</button>
+        <button class="btn bp bsm" onclick="applyBulkRule(true)">➕ เพิ่มเป็น Rule และนำไปใช้</button>
+        <span style="font-size:11px;color:var(--t3);">กฎที่บันทึกไว้จะสามารถนำมาใช้ซ้ำได้</span>
+      </div>
+
+      <!-- Saved rules -->
+      <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:6px;">📋 กฎที่บันทึกไว้ <span class="ctag" id="savedRulesCnt"></span></div>
+      <div class="rule-list" id="savedRulesList"></div>
+      <div style="display:flex;gap:7px;margin-top:8px;" id="savedRulesActions" style="display:none;">
+        <button class="btn bo bsm" onclick="applyAllRules()">▶ นำกฎทั้งหมดไปใช้อีกครั้ง</button>
+        <button class="btn bd bsm" onclick="clearAllRules()">🗑 ลบกฎทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+  <div class="fbar">
+    <div class="msdrop" id="msd_scM"><div class="msdrop-btn" onclick="toggleMS('msd_scM')"><span id="msd_scM_lbl">📅 เดือน</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_scM_menu"><div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_scM',this.value)"></div>
+      <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_scM')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_scM')">ล้าง</span></div>
+      <div class="msdrop-list" id="msd_scM_list"></div></div>
+    </div>
+    <div class="msdrop" id="msd_scDept"><div class="msdrop-btn" onclick="toggleMS('msd_scDept')"><span id="msd_scDept_lbl">🏥 แผนก</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_scDept_menu"><div class="msdrop-search"><input type="text" placeholder="ค้นหาแผนก..." oninput="filterMSItems('msd_scDept',this.value)"></div>
+      <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_scDept')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_scDept')">ล้าง</span></div>
+      <div class="msdrop-list" id="msd_scDept_list"></div></div>
+    </div>
+    <div class="msdrop" id="msd_scDoc"><div class="msdrop-btn" onclick="toggleMS('msd_scDoc')"><span id="msd_scDoc_lbl">👨‍⚕️ แพทย์</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_scDoc_menu"><div class="msdrop-search"><input type="text" placeholder="ค้นหาชื่อแพทย์..." oninput="filterMSItems('msd_scDoc',this.value)"></div>
+      <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_scDoc')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_scDoc')">ล้าง</span></div>
+      <div class="msdrop-list" id="msd_scDoc_list"></div></div>
+    </div>
+    <select id="sc_scoreF" onchange="renderScoring()">
+      <option value="">ทุกคะแนน</option><option value="0">คะแนน 0</option><option value="1">คะแนน 1</option>
+      <option value="2">คะแนน 2</option><option value="3">คะแนน 3</option><option value="changed">ที่แก้ไขแล้ว</option>
+    </select>
+    <input type="text" id="sc_q" placeholder="🔍 ค้นหา..." style="min-width:130px;" oninput="renderScoring()">
+    <button class="btn bo bsm" onclick="resetAllToAuto()">🔄 Reset ทั้งหมดเป็น Auto</button>
+    <span id="scRecCnt" style="font-size:11px;color:var(--t3);margin-left:auto;align-self:center;"></span>
+  </div>
+  <div class="card" style="padding:0;">
+    <div class="twrap"><table>
+      <thead><tr><th>#</th><th>วันที่</th><th>แผนก</th><th>HN</th><th>แพทย์/ผู้บันทึก</th>
+        <th>คำวินิจฉัย</th><th>Auto Score</th><th>คะแนน (แก้ไขได้)</th><th>หมายเหตุ</th></tr></thead>
+      <tbody id="scoringTbody"></tbody>
+    </table></div>
+    <div class="pag" id="scoringPag"></div>
+  </div>
+  <div class="card" id="changeLogCard" style="display:none;">
+    <div class="ctitle">📝 ประวัติการแก้ไขคะแนน <span class="ctag" id="changeLogCnt"></span></div>
+    <div id="changeLogList"></div>
+  </div>
+</div>
+
+<!-- ══ DOCTOR FEEDBACK PDF ══ -->
+<div class="page" id="page-feedback">
+  <div class="shead">📄 รายงานคืนข้อมูลแพทย์ (Feedback Report)
+    <div class="shr">
+      <button class="btn bs bsm no-print" onclick="printFeedback()">🖨️ พิมพ์ / บันทึก PDF</button>
+    </div>
+  </div>
+  <div class="feedback-sel-box no-print">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--t3);margin-bottom:5px;">เลือกแพทย์</div>
+        <select id="fbDoc" onchange="renderFeedback()" style="padding:6px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:13px;outline:none;min-width:220px;">
+          <option value="">-- เลือกแพทย์/ผู้บันทึก --</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--t3);margin-bottom:5px;">เดือน</div>
+        <select id="fbMonth" onchange="renderFeedback()" style="padding:6px 11px;border-radius:7px;border:1.5px solid var(--border);font-family:'Sarabun',sans-serif;font-size:13px;outline:none;">
+          <option value="">ทุกเดือน</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" id="fbShowAll" onchange="renderFeedback()"> แสดงเฉพาะข้อผิดพลาด
+      </label>
+    </div>
+  </div>
+  <div class="fb-preview no-print" id="fbPreview">
+    <div class="empty"><div class="ei">📄</div><h3>เลือกแพทย์เพื่อดูตัวอย่างรายงาน</h3></div>
+  </div>
+</div>
+
+<!-- ══ PDX COMPLETENESS CHECK ══ -->
+<div class="page" id="page-pdx">
+  <div class="shead">🔍 ตรวจสอบ ICD-10 PDX Completeness
+    <div class="shr"><button class="btn bs bsm" onclick="exportPDX()">⬇ Export</button></div>
+  </div>
+  <div class="info-box">
+    🔍 ตรวจสอบความสมบูรณ์ของ ICD-10 code เทียบกับ diag_text · ช่วยค้นหา <strong>under-coding</strong> (บันทึก diag_text ครบแต่รหัส ICD น้อย) และ <strong>missing PDX</strong> (ไม่มีรหัส ICD เลย)
+  </div>
+  <div class="fbar">
+    <div class="msdrop" id="msd_pdxM"><div class="msdrop-btn" onclick="toggleMS('msd_pdxM')"><span id="msd_pdxM_lbl">📅 เดือน</span><span class="arr">▾</span></div>
+      <div class="msdrop-menu" id="msd_pdxM_menu"><div class="msdrop-search"><input type="text" placeholder="ค้นหา..." oninput="filterMSItems('msd_pdxM',this.value)"></div>
+      <div class="msdrop-actions"><span class="msdrop-action" onclick="selectAllMS('msd_pdxM')">เลือกทั้งหมด</span><span class="msdrop-action" onclick="clearMS('msd_pdxM')">ล้าง</span></div>
+      <div class="msdrop-list" id="msd_pdxM_list"></div></div>
+    </div>
+    <select id="pdx_status" onchange="renderPDX()">
+      <option value="">ทุกสถานะ</option>
+      <option value="missing">❌ ไม่มี PDX</option>
+      <option value="under">⚠️ Under-coding</option>
+      <option value="ok">✅ สมบูรณ์</option>
+    </select>
+    <select id="pdx_dept" onchange="renderPDX()"><option value="">ทุกแผนก</option></select>
+    <span id="pdxCnt" style="font-size:11px;color:var(--t3);margin-left:auto;align-self:center;"></span>
+  </div>
+  <div class="sgrid" id="pdxStatGrid"></div>
+  <div class="card" style="padding:0;">
+    <div class="twrap"><table>
+      <thead><tr><th>#</th><th>วันที่</th><th>แผนก</th><th>แพทย์</th><th>คำวินิจฉัย (diag_text)</th>
+        <th>PDX</th><th>dx รอง</th><th>สถานะ</th><th>ปัญหาที่พบ</th></tr></thead>
+      <tbody id="pdxTbody"></tbody>
+    </table></div>
+    <div class="pag" id="pdxPag"></div>
+  </div>
+</div>
+
+<!-- ══ BACKUP / RESTORE ══ -->
+<div class="page" id="page-backup">
+  <div class="shead">💾 สำรองและแชร์ข้อมูล</div>
+  <div class="backup-card">
+    <div class="backup-icon">📤</div>
+    <div class="backup-info">
+      <div class="backup-title">Export ข้อมูลทั้งหมด (JSON Backup)</div>
+      <div class="backup-desc">บันทึกข้อมูลทุกเดือนพร้อมคะแนน คำวินิจฉัย และการแก้ไขทั้งหมด — ส่งให้เพื่อนร่วมงาน Import ต่อได้ทันที</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn bp" onclick="exportBackup()">⬇ Download JSON Backup</button>
+      <button class="btn bo bsm" onclick="copyShareLink()">🔗 Copy Share Link</button>
+    </div>
+  </div>
+  <div class="backup-card">
+    <div class="backup-icon">📥</div>
+    <div class="backup-info">
+      <div class="backup-title">Import ข้อมูลจากไฟล์ Backup</div>
+      <div class="backup-desc">เปิดไฟล์ JSON ที่ export ไว้ก่อนหน้า — เลือก "ผสาน" (เพิ่มเดือนที่ขาด) หรือ "แทนที่" (ลบข้อมูลเดิมทั้งหมด)</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input type="file" id="backupFileInput" accept=".json" style="display:none;" onchange="handleBackupImport(this.files[0])">
+      <button class="btn bp" onclick="document.getElementById('backupFileInput').click()">📂 เลือกไฟล์ JSON</button>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+        <input type="radio" name="importMode" value="merge" checked> ผสาน
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+        <input type="radio" name="importMode" value="replace"> แทนที่ทั้งหมด
+      </label>
+    </div>
+  </div>
+  <div class="backup-card">
+    <div class="backup-icon">🌐</div>
+    <div class="backup-info">
+      <div class="backup-title">วิธีแชร์ให้ดูได้ทุกที่</div>
+      <div class="backup-desc">วิธีที่แนะนำ: อัปโหลดไฟล์แอป (.html) ขึ้น <strong>GitHub Pages</strong> — ฟรี ใช้งานได้ตลอด ทุกคนเข้าได้จาก URL เดียว แต่ละคน import ข้อมูลเอง</div>
+    </div>
+    <button class="btn bk bsm" onclick="showDeployGuide()">📖 คู่มือ Deploy</button>
+  </div>
+  <div id="deployGuide" style="display:none;" class="card">
+    <div class="ctitle">📖 วิธี Deploy ขึ้น GitHub Pages (ฟรี 100%)</div>
+    <div style="font-size:13px;line-height:2;color:var(--t2);">
+      <strong>ขั้นตอนที่ 1:</strong> สมัคร <a href="https://github.com" target="_blank" style="color:var(--sky);">github.com</a> (ฟรี)<br>
+      <strong>ขั้นตอนที่ 2:</strong> กด "New Repository" → ตั้งชื่อ เช่น <code>diag-audit</code> → Public → Create<br>
+      <strong>ขั้นตอนที่ 3:</strong> กด "Add file" → Upload file → ลากไฟล์แอป (.html) → เปลี่ยนชื่อเป็น <code>index.html</code> → Commit<br>
+      <strong>ขั้นตอนที่ 4:</strong> Settings → Pages → Source: Deploy from branch: main → Save<br>
+      <strong>ขั้นตอนที่ 5:</strong> ได้ URL เช่น <code>yourusername.github.io/diag-audit</code> — แชร์ให้ทีมเปิดได้ทันที<br>
+      <div style="margin-top:8px;padding:8px 12px;background:rgba(0,180,216,.07);border-radius:6px;font-size:12px;">
+        💡 <strong>สำคัญ:</strong> ข้อมูล Excel ที่ Import จะเก็บใน Browser ของแต่ละเครื่องแยกกัน — ใช้ "Export Backup" แล้วส่งไฟล์ JSON ให้เพื่อนร่วมงาน Import ได้เลย
+      </div>
+    </div>
+  </div>
+  <div class="card" id="backupInfoCard">
+    <div class="ctitle">📊 สรุปข้อมูลที่จัดเก็บอยู่ในขณะนี้</div>
+    <div id="backupInfo"></div>
+  </div>
+</div>
+
+</main>
+</div><!-- /layout -->
+
+<div class="footer">พัฒนาโดย <strong>นางสาวนุธิดา จันดา</strong> · นักวิชาการสาธารณสุข (เวชสถิติ) · งานเวชระเบียนและข้อมูลทางการแพทย์ · โรงพยาบาลบึงกาฬ</div>
+</div><!-- /app -->
+
+<!-- DOCTOR MODAL -->
+<div class="moverlay" id="docModal" style="display:none;" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="mhead"><h3 id="mdocName">รายละเอียดแพทย์</h3><button class="mclose" onclick="closeModal()">✕</button></div>
+    <div class="mbody" id="mdocBody"></div>
+  </div>
+</div>
+
+<!-- PRINT AREA for PDF Feedback -->
+<div id="printArea"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════
+//  CONSTANTS
+// ═══════════════════
+const SK='diag_bkh_v4';
+const CREDS={u:'Fahmrs',p:'11040'};
+const TMF=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TMS=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+// RT/LT and other non-medical-disease abbreviations — excluded from abbrev detection
+const DIRECTION_SET=new Set([
+  // Direction / Side
+  'RT','LT','RL','LL',
+  // Bilateral / Both extremities indicators — ระบุข้างแล้ว ไม่นับเป็นคำย่อโรค
+  'BE','BUE','BLE','BL','B',
+  // Notation
+  'R/O','RO','DDX','DDx','DX','NA','NaN',
+  // Imaging / Investigations
+  'MRI','CT','ECG','EKG','EEG','CXR','USS','UTZ','CBC','BUN','FBS','BP','PR','RR','BT','PT','INR','ESR','CRP',
+  // Roman numerals & Stage
+  'II','III','IV','VI','VII','VIII','IX','XI','XII','CAT','STAGE','TYPE','GRADE',
+  // Common English words that appear all-caps
+  'FROM','WITH','AND','FOR','THE','NOT','DDX','HIGH','LOW','MILD','MODERATE','SEVERE','RISK','SIDE',
+  // Common clinical context words
+  'MASS','LESION','UNKNOWN','SOURCE','RISK','ACUTE','CHRONIC','OPEN','CLOSED','CLOSE',
+]);
+
+const ABDICT={
+  'HT':'Hypertension (ความดันโลหิตสูง)','HTN':'Hypertension (ความดันโลหิตสูง)',
+  'DLP':'Dyslipidemia (ไขมันในเลือดผิดปกติ)','DM':'Diabetes Mellitus (เบาหวาน)',
+  'T2DM':'Type 2 Diabetes Mellitus','DM2':'Diabetes Mellitus type 2',
+  'CA':'Cancer / Carcinoma (มะเร็ง)','CKD':'Chronic Kidney Disease (โรคไตเรื้อรัง)',
+  'COPD':'Chronic Obstructive Pulmonary Disease (โรคปอดอุดกั้นเรื้อรัง)',
+  'BPH':'Benign Prostatic Hyperplasia (ต่อมลูกหมากโต)',
+  'AF':'Atrial Fibrillation (หัวใจเต้นผิดจังหวะ)',
+  'OA':'Osteoarthritis (ข้อเสื่อม)',
+  'IHD':'Ischemic Heart Disease (โรคหัวใจขาดเลือด)',
+  'ESRD':'End-Stage Renal Disease (ไตวายระยะสุดท้าย)','HD':'Hemodialysis (ฟอกไต)',
+  'AKI':'Acute Kidney Injury (ไตวายเฉียบพลัน)',
+  'AGE':'Acute Gastroenteritis (กระเพาะลำไส้อักเสบเฉียบพลัน)',
+  'HCV':'Hepatitis C (ตับอักเสบซี)','HBV':'Hepatitis B (ตับอักเสบบี)',
+  'CVA':'Cerebrovascular Accident (โรคหลอดเลือดสมอง)','TB':'Tuberculosis (วัณโรค)',
+  'DVT':'Deep Vein Thrombosis (ลิ่มเลือดอุดตันหลอดเลือดดำ)',
+  'PE':'Pulmonary Embolism (ลิ่มเลือดอุดหลอดเลือดปอด)',
+  'GERD':'Gastroesophageal Reflux Disease (กรดไหลย้อน)',
+  'HF':'Heart Failure (หัวใจล้มเหลว)','MI':'Myocardial Infarction (กล้ามเนื้อหัวใจตาย)',
+  'HNP':'Herniated Nucleus Pulposus (หมอนรองกระดูกทับเส้น)',
+  'SLE':'Systemic Lupus Erythematosus (ลูปัส)',
+  'RA':'Rheumatoid Arthritis (ข้ออักเสบรูมาตอยด์)',
+  'IDA':'Iron Deficiency Anemia (โลหิตจางขาดธาตุเหล็ก)',
+  'MR':'Mitral Regurgitation (ลิ้นหัวใจรั่ว)','VT':'Ventricular Tachycardia',
+  'ADHF':'Acute Decompensated Heart Failure','DCM':'Dilated Cardiomyopathy',
+  'LN':'Lymph Node (ต่อมน้ำเหลือง)','NF':'Necrotizing Fasciitis (เนื้อตายเน่า)',
+  'PDR':'Proliferative Diabetic Retinopathy','ARB':'Angiotensin Receptor Blocker',
+  'NSAID':'Non-Steroidal Anti-Inflammatory Drug','LW':'Laceration Wound (แผลฉีกขาด)',
+  'AW':'Abrasion Wound (แผลถลอก)','FB':'Foreign Body (สิ่งแปลกปลอม)',
+  'COM':'Chronic Otitis Media (ดูบริบทแผนก)','SBO':'Small Bowel Obstruction (ลำไส้เล็กอุดตัน)',
+  'TBI':'Traumatic Brain Injury (สมองกระทบกระแทก)','MTBI':'Mild Traumatic Brain Injury',
+  'AFI':'Acute Febrile Illness (ไข้เฉียบพลัน)','SBP':'Spontaneous Bacterial Peritonitis',
+  'CAPD':'Continuous Ambulatory Peritoneal Dialysis','CTS':'Carpal Tunnel Syndrome',
+  'MDS':'Myelodysplastic Syndrome','IOL':'Intraocular Lens','PCO':'Posterior Capsule Opacification',
+  'BW':'Body Weight','NB':'Newborn (ทารกแรกเกิด)','ANC':'Antenatal Care',
+  'ACS':'Acute Coronary Syndrome','CAD':'Coronary Artery Disease','CHF':'Congestive Heart Failure',
+  'ARDS':'Acute Respiratory Distress Syndrome','DKA':'Diabetic Ketoacidosis',
+  'UTI':'Urinary Tract Infection (ทางเดินปัสสาวะอักเสบ)','PID':'Pelvic Inflammatory Disease',
+  'OB':'Obstetrics','GI':'Gastrointestinal','ENT':'Ear Nose Throat',
+  'AUB':'Abnormal Uterine Bleeding (เลือดออกผิดปกติทางมดลูก)',
+  'CHT':'Chronic Hypertension (ความดันโลหิตสูงเรื้อรัง)',
+  'NAP':'Normal Abdominal Pain / Diagnosis โรงพยาบาลบึงกาฬ',
+  'AIDS':'Acquired Immunodeficiency Syndrome (โรคเอดส์)',
+  'HIV':'Human Immunodeficiency Virus',
+  'ANEMIA':'Anemia (โลหิตจาง)',
+};
+
+// ═══════════════════
+//  STORE
+// ═══════════════════
+let store={months:{}};
+let curMonth='';
+let errPage=1;
+const EPP=50;
+
+function saveStore(){try{localStorage.setItem(SK,JSON.stringify(store));}catch(e){toast('⚠️ พื้นที่เต็ม');}}
+function loadStore(){const r=localStorage.getItem(SK);if(r){try{store=JSON.parse(r);}catch(e){store={months:{}};}}}
+
+// ═══════════════════
+//  AUTH
+// ═══════════════════
+function login(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value;
+  if(u===CREDS.u&&p===CREDS.p){sessionStorage.setItem('auth','1');document.getElementById('loginScreen').style.display='none';document.getElementById('app').style.display='block';initApp();}
+  else{document.getElementById('lerr').textContent='❌ Username หรือ Password ไม่ถูกต้อง';document.getElementById('lp').value='';}
+}
+function logout(){if(!confirm('ออกจากระบบ?'))return;sessionStorage.removeItem('auth');document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('lu').value='';document.getElementById('lp').value='';document.getElementById('lerr').textContent='';}
+function checkAuth(){if(sessionStorage.getItem('auth')==='1'){document.getElementById('loginScreen').style.display='none';document.getElementById('app').style.display='block';initApp();}}
+
+// ═══════════════════
+//  INIT & NAV
+// ═══════════════════
+function initApp(){
+  loadStore();rebuildSels();
+  const ms=Object.keys(store.months);
+  if(ms.length){curMonth=ms.sort().reverse()[0];document.getElementById('gSel').value=curMonth;showPage('dash');}
+  else showPage('upload');
+  const n=new Date();document.getElementById('upMonth').value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id)?.classList.add('active');
+  document.querySelectorAll('.ni').forEach(n=>{if(n.getAttribute('onclick')?.includes("'"+id+"'"))n.classList.add('active');});
+  closeSB();
+  if(id==='dash'){renderDash();}
+  else if(id==='errors'){renderErrors();}
+  else if(id==='doctors'){renderDoctors();}
+  else if(id==='depts'){renderDepts();}
+  else if(id==='abbrev')renderAbbrev();
+  else if(id==='trend'){renderTrend();}
+  else if(id==='problems'){renderProblems();}
+  else if(id==='months')renderMonths();
+  else if(id==='scoring'){initScoringMS();renderScoring();}
+  else if(id==='feedback'){initFeedback();}
+  else if(id==='pdx'){initPDXMS();renderPDX();}
+  else if(id==='backup'){renderBackupInfo();}
+}
+function switchMonth(m){curMonth=m;document.getElementById('gSel').value=m;renderDash();}
+function toggleSB(){
+  const sb=document.getElementById('sb');
+  const isMobile=window.innerWidth<=768;
+  if(isMobile){
+    sb.classList.toggle('open');
+    document.getElementById('sov').classList.toggle('show');
+  } else {
+    sb.classList.toggle('collapsed');
+  }
+}
+function closeSB(){
+  const sb=document.getElementById('sb');
+  if(window.innerWidth<=768){
+    sb.classList.remove('open');
+    document.getElementById('sov').classList.remove('show');
+  }
+}
+
+function getAllDepts(){
+  const ds=new Set();
+  Object.values(store.months).forEach(m=>m.records.forEach(r=>{if(r.dept)ds.add(r.dept);}));
+  return [...ds].sort();
+}
+function getAllDoctors(){
+  const ds=new Set();
+  Object.values(store.months).forEach(m=>m.records.forEach(r=>{if(r.doctor&&r.doctor.trim())ds.add(r.doctor.trim());}));
+  return [...ds].sort((a,b)=>a.localeCompare(b,'th'));
+}
+
+// ═══════════════════
+//  MULTI-SELECT ENGINE
+// ═══════════════════
+const MS_STATE={}; // id → Set of selected values
+const MS_DATA={};  // id → [{value,label}]
+
+function initMS(id,items,placeholder,onChange){
+  MS_DATA[id]=items;
+  if(!MS_STATE[id])MS_STATE[id]=new Set();
+  const list=document.getElementById(id+'_list');
+  if(!list)return;
+  list.innerHTML='';
+  if(!items.length){list.innerHTML=`<div class="msdrop-empty">ไม่มีข้อมูล</div>`;return;}
+  items.forEach(({value,label})=>{
+    const div=document.createElement('div');div.className='msdrop-item';
+    div.dataset.val=value;div.dataset.lbl=(label||value).toLowerCase();
+    div.innerHTML=`<input type="checkbox" id="msc_${id}_${btoa(unescape(encodeURIComponent(value))).replace(/=/g,'').slice(0,8)}" ${MS_STATE[id].has(value)?'checked':''}><label>${label||value}</label>`;
+    div.querySelector('input').addEventListener('change',e=>{
+      if(e.target.checked)MS_STATE[id].add(value);else MS_STATE[id].delete(value);
+      updateMSBtn(id,placeholder);if(onChange)onChange();
+    });
+    list.appendChild(div);
+  });
+  updateMSBtn(id,placeholder);
+}
+function updateMSBtn(id,placeholder){
+  const n=MS_STATE[id]?.size||0;
+  const lbl=document.getElementById(id+'_lbl');
+  if(!lbl)return;
+  if(n===0){lbl.innerHTML=placeholder;}
+  else if(n===1){const v=[...MS_STATE[id]][0];const item=MS_DATA[id]?.find(x=>x.value===v);lbl.innerHTML=`${placeholder} · <strong>${item?.label||v}</strong>`;}
+  else{lbl.innerHTML=`${placeholder} <span class="msdrop-cnt">${n}</span>`;}
+}
+function toggleMS(id){
+  const menu=document.getElementById(id+'_menu');
+  const btn=document.querySelector(`#${id} .msdrop-btn`);
+  const isOpen=menu.classList.contains('show');
+  // close all others
+  document.querySelectorAll('.msdrop-menu.show').forEach(m=>{m.classList.remove('show');m.previousElementSibling?.classList.remove('open');});
+  if(!isOpen){menu.classList.add('show');btn?.classList.add('open');}
+}
+function filterMSItems(id,q){
+  const list=document.getElementById(id+'_list');if(!list)return;
+  const ql=q.toLowerCase();
+  list.querySelectorAll('.msdrop-item').forEach(item=>{
+    item.style.display=!ql||item.dataset.lbl?.includes(ql)?'':'none';
+  });
+}
+function selectAllMS(id){
+  const items=MS_DATA[id]||[];
+  items.forEach(({value})=>MS_STATE[id].add(value));
+  document.querySelectorAll(`#${id}_list .msdrop-item input`).forEach(cb=>cb.checked=true);
+  const ph=document.getElementById(id+'_lbl')?.dataset?.ph||'';
+  const n=MS_STATE[id].size;
+  const lbl=document.getElementById(id+'_lbl');
+  if(lbl)lbl.innerHTML=n>0?`${lbl.textContent.split(' ·')[0].split('<')[0].trim()} <span class="msdrop-cnt">${n}</span>`:lbl.textContent;
+  updateMSBtn(id, getPlaceholderForId(id));
+  triggerMSChange(id);
+}
+function clearMS(id){
+  MS_STATE[id]=new Set();
+  document.querySelectorAll(`#${id}_list .msdrop-item input`).forEach(cb=>cb.checked=false);
+  updateMSBtn(id,getPlaceholderForId(id));
+  triggerMSChange(id);
+}
+function getPlaceholderForId(id){
+  const map={
+    msd_em:'📅 เดือน',msd_ed:'🏥 แผนก',msd_edoc:'👨‍⚕️ แพทย์',msd_esc:'⭐ คะแนน',msd_eet:'🔴 ประเภทผิดพลาด',
+    msd_dm:'📅 เดือน',msd_ddept:'🏥 แผนก',msd_ddoc:'👨‍⚕️ แพทย์',
+    msd_depM:'📅 เดือน',msd_trM:'📅 เดือน',msd_trDept:'🏥 แผนก',
+    msd_probM:'📅 เดือน',msd_probDept:'🏥 แผนก',msd_dashDept:'🏥 แผนก',
+  };
+  return map[id]||'เลือก';
+}
+function getMSVals(id){return MS_STATE[id]?[...MS_STATE[id]]:[];}
+function hasMSFilter(id){return MS_STATE[id]&&MS_STATE[id].size>0;}
+function triggerMSChange(id){
+  if(['msd_em','msd_ed','msd_edoc','msd_esc','msd_eet'].includes(id)){errPage=1;renderErrors();}
+  else if(['msd_dm','msd_ddept','msd_ddoc'].includes(id)){renderDoctors();}
+  else if(['msd_depM'].includes(id)){renderDepts();}
+  else if(['msd_trM','msd_trDept'].includes(id)){renderTrend();}
+  else if(['msd_probM','msd_probDept'].includes(id)){renderProblems();}
+  else if(['msd_dashDept'].includes(id)){renderDash();}
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.msdrop')){
+    document.querySelectorAll('.msdrop-menu.show').forEach(m=>{m.classList.remove('show');m.previousElementSibling?.classList.remove('open');});
+  }
+});
+
+function rebuildSels(){
+  const ms=Object.keys(store.months).sort().reverse();
+  // global month select
+  const gs=document.getElementById('gSel');
+  gs.innerHTML='<option value="">— ทุกเดือน —</option>';
+  ms.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=store.months[m].label||thLbl(m);if(m===curMonth)o.selected=true;gs.appendChild(o);});
+  rebuildAllMSDropdowns();
+}
+
+function rebuildAllMSDropdowns(){
+  const ms=Object.keys(store.months).sort().reverse();
+  const mItems=ms.map(m=>({value:m,label:store.months[m].label||thLbl(m)}));
+  const depts=getAllDepts().map(d=>({value:d,label:d}));
+  const docs=getAllDoctors().map(d=>({value:d,label:d}));
+  const errTypes=[...new Set(getAllRecs('').filter(r=>r.score!==null&&r.score<4).map(r=>r.errType))].filter(Boolean).sort().map(t=>({value:t,label:t}));
+  const scores=[0,1,2,3].map(s=>({value:String(s),label:`คะแนน ${s}`}));
+
+  // Errors page
+  initMS('msd_em',mItems,'📅 เดือน',()=>{errPage=1;renderErrors();});
+  initMS('msd_ed',depts,'🏥 แผนก',()=>{errPage=1;renderErrors();});
+  initMS('msd_edoc',docs,'👨‍⚕️ แพทย์',()=>{errPage=1;renderErrors();});
+  initMS('msd_esc',scores,'⭐ คะแนน',()=>{errPage=1;renderErrors();});
+  initMS('msd_eet',errTypes,'🔴 ประเภท',()=>{errPage=1;renderErrors();});
+  // Doctors page
+  initMS('msd_dm',mItems,'📅 เดือน',renderDoctors);
+  initMS('msd_ddept',depts,'🏥 แผนก',renderDoctors);
+  initMS('msd_ddoc',docs,'👨‍⚕️ แพทย์',renderDoctors);
+  // Depts page
+  initMS('msd_depM',mItems,'📅 เดือน',renderDepts);
+  // Trend
+  initMS('msd_trM',mItems,'📅 เดือน',renderTrend);
+  initMS('msd_trDept',depts,'🏥 แผนก',renderTrend);
+  // Problems
+  initMS('msd_probM',mItems,'📅 เดือน',renderProblems);
+  initMS('msd_probDept',depts,'🏥 แผนก',renderProblems);
+  // Dashboard
+  initMS('msd_dashDept',depts,'🏥 แผนก',renderDash);
+  // Manual Scoring page
+  initMS('msd_scM',mItems,'📅 เดือน',()=>{scoringPage=1;renderScoring();});
+  initMS('msd_scDept',depts,'🏥 แผนก',()=>{scoringPage=1;renderScoring();});
+  initMS('msd_scDoc',docs,'👨‍⚕️ แพทย์',()=>{scoringPage=1;renderScoring();});
+  // PDX page
+  initMS('msd_pdxM',mItems,'📅 เดือน',renderPDX);
+}
+
+function rebuildFilterSels(){rebuildSels();}
+
+// ═══════════════════
+//  DATE HELPERS
+// ═══════════════════
+function fmtISO(v){
+  if(!v)return'';
+  if(v instanceof Date){const y=v.getFullYear(),mo=String(v.getMonth()+1).padStart(2,'0'),d=String(v.getDate()).padStart(2,'0');return`${y}-${mo}-${d}`;}
+  const s=String(v).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+  const m2=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m2)return`${m2[3]}-${m2[2].padStart(2,'0')}-${m2[1].padStart(2,'0')}`;
+  return s.slice(0,10);
+}
+function fmtThai(iso){if(!iso||iso.length<10)return iso||'-';const[y,mo,d]=iso.split('-');return`${parseInt(d)} ${TMS[parseInt(mo)||0]||''} ${parseInt(y)+543}`;}
+function thLbl(ym){if(!ym||ym.length<7)return ym||'';const[y,mo]=ym.split('-');return`${TMF[parseInt(mo)||0]||''} ${parseInt(y)+543}`;}
+function recMonth(r){return r.vstdate&&r.vstdate.length>=7?r.vstdate.slice(0,7):'';}
+
+// ═══════════════════
+//  FILE IMPORT
+// ═══════════════════
+function handleDrop(e){e.preventDefault();document.getElementById('uzone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f)handleFile(f);}
+function handleFile(file){
+  if(!file)return;
+  const m=document.getElementById('upMonth').value||'';
+  const label=document.getElementById('upLabel').value||'';
+  setLbar(true);
+  const reader=new FileReader();
+  reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});processImport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),m,label);}catch(err){setLbar(false);toast('❌ อ่านไฟล์ไม่ได้: '+err.message);}};
+  reader.readAsArrayBuffer(file);
+}
+
+function detectFormat(headers){
+  // Check if this is HOSxP SQL export format
+  const hset=new Set(headers.map(h=>String(h).trim().toLowerCase()));
+  if(hset.has('sent_dep')||hset.has('diag_text_dent')||hset.has('pdx')){return'sql';}
+  return'scored';
+}
+
+function processImport(data,mKey,label){
+  if(data.length<2){setLbar(false);toast('❌ ไฟล์ว่างเปล่า');return;}
+  const rawHeaders=data[0];
+  const headers=rawHeaders.map(h=>String(h).trim().toLowerCase());
+  const fmt=detectFormat(headers);
+
+  // Show format badge
+  const fb=document.getElementById('fmtbadge');
+  fb.style.display='inline-flex';
+  fb.textContent=fmt==='sql'?'📋 รูปแบบ HOSxP SQL':'📊 รูปแบบมีคะแนน';
+
+  // ── INDEX MAPPING (แก้ไข: doctor ต้องตรงกับ h==='doctor' ก่อน) ──
+  const idx={
+    vstdate: headers.findIndex(h=>h==='vstdate'||h==='วันที่'||h.includes('vstdate')),
+    hn:      headers.findIndex(h=>h==='hn'),
+    vn:      headers.findIndex(h=>h==='vn'),
+    // doctor: ต้องเจอ h==='doctor' ก่อน ไม่งั้นจะได้ dx_doctor แทน
+    doctor:  (() => {
+      // ลำดับความสำคัญ: 'doctor' exact > 'ชื่อแพทย์' > 'แพทย์' ที่ไม่ใช่รหัส > ที่มีคำว่า doctor
+      const exactDoc = headers.findIndex(h=>h==='doctor');
+      if(exactDoc>=0) return exactDoc;
+      const thaiDoc = headers.findIndex(h=>h==='ชื่อแพทย์'||h==='ชื่อแพทย์/ผู้บันทึก');
+      if(thaiDoc>=0) return thaiDoc;
+      // fallback: includes doctor แต่ไม่ใช่ dx_doctor
+      const fallback = headers.findIndex(h=>h.includes('doctor')&&h!=='dx_doctor'&&!h.startsWith('dx_'));
+      if(fallback>=0) return fallback;
+      return headers.findIndex(h=>h.includes('doctor')||h.includes('แพทย์'));
+    })(),
+    code:    (() => {
+      const exactCode = headers.findIndex(h=>h==='dx_doctor'||h==='doctor_code'||h==='รหัสแพทย์'||h==='code');
+      return exactCode;
+    })(),
+    diag:    headers.findIndex(h=>h==='diag_text'),
+    diagDent:headers.findIndex(h=>h==='diag_text_dent'),
+    dept:    headers.findIndex(h=>h==='sent_dep'||h==='แผนก'||h==='department'),
+    scoreC:  headers.findIndex(h=>h==='score'||h==='คะแนน'),
+  };
+  // fallback diag
+  if(idx.diag<0) idx.diag=headers.findIndex(h=>h.includes('diag')&&!h.includes('dent'));
+  // fallback dept
+  if(idx.dept<0) idx.dept=headers.findIndex(h=>h.includes('dept')||h.includes('แผนก'));
+
+  // แสดง index ที่ตรวจพบ (debug)
+  console.log('Column mapping:', idx);
+  console.log('doctor column header:', headers[idx.doctor], '| code header:', headers[idx.code]);
+
+  const scoreIdx={};
+  headers.forEach((h,i)=>{const n=parseFloat(h);if(!isNaN(n)&&n>=0&&n<=4&&Math.floor(n)===n)scoreIdx[Math.floor(n)]=i;});
+  const hasScoreCols=Object.keys(scoreIdx).length>=2;
+
+  // ── CHUNKED PROCESSING เพื่อไม่ให้เบราว์เซอร์ค้าง ──
+  const totalRows=data.length-1;
+  const records=[];
+  let rowIdx=1;
+  const CHUNK=500; // ประมวลผล 500 แถวต่อครั้ง
+
+  // Update progress bar during import
+  function showProgress(done,total){
+    const pct=Math.round(done/total*100);
+    const lb=document.getElementById('lbar');
+    if(lb)lb.style.transform=`scaleX(${pct/100})`;
+    const pb=document.getElementById('importProgress');
+    if(pb)pb.textContent=`⏳ กำลังประมวลผล... ${pct}% (${done.toLocaleString()}/${total.toLocaleString()} แถว)`;
+  }
+
+  // Show progress element
+  const prevEl=document.getElementById('importProgress');
+  if(prevEl)prevEl.remove();
+  const progEl=document.createElement('div');
+  progEl.id='importProgress';
+  progEl.style.cssText='margin-top:12px;padding:10px 14px;background:var(--bg3);border-radius:7px;font-size:13px;color:var(--navy2);font-weight:600;';
+  progEl.textContent='⏳ กำลังประมวลผล... 0%';
+  document.getElementById('upPreview').innerHTML='';
+  document.getElementById('upPreview').appendChild(progEl);
+
+  function processChunk(){
+    const end=Math.min(rowIdx+CHUNK,data.length);
+    for(let i=rowIdx;i<end;i++){
+      const row=data[i];
+      const diagA=idx.diag>=0?String(row[idx.diag]||'').replace(/[\n\r]/g,' ').trim():'';
+      const diagB=idx.diagDent>=0?String(row[idx.diagDent]||'').replace(/[\n\r]/g,' ').trim():'';
+      const diag=diagA||diagB;
+      let score=null;
+      if(fmt==='sql'){
+        score=autoScore(diag, String(row[idx.dept]||'').trim());
+      } else if(idx.scoreC>=0){
+        const sv=row[idx.scoreC];
+        if(sv!==''&&sv!==null&&!isNaN(parseFloat(sv))){const n=Math.floor(parseFloat(sv));if(n>=0&&n<=4)score=n;}
+      } else if(hasScoreCols){
+        for(let s=0;s<=4;s++){if(scoreIdx[s]!==undefined&&row[scoreIdx[s]]!==''&&row[scoreIdx[s]]!==null&&!isNaN(parseFloat(row[scoreIdx[s]]))){score=s;break;}}
+      }
+      // ถ้าไม่มี diag จะได้ score=0 จาก autoScore แล้ว
+
+      // Store pdx/dx fields for PDX completeness check (SQL format)
+      const pdxFields={};
+      if(fmt==='sql'){
+        ['pdx','dx0','dx1','dx2','dx3','dx4','dx5'].forEach(field=>{
+          const fi=headers.findIndex(h=>h===field);
+          if(fi>=0&&row[fi]!=null&&String(row[fi]).trim())pdxFields[field]=String(row[fi]).trim();
+        });
+      }
+      records.push({
+        vstdate: fmtISO(row[idx.vstdate]),
+        hn:      String(row[idx.hn]||'').trim(),
+        vn:      String(row[idx.vn]||'').trim(),
+        code:    idx.code>=0?String(row[idx.code]||'').trim():'',
+        doctor:  idx.doctor>=0?String(row[idx.doctor]||'').trim():'',
+        dept:    idx.dept>=0?String(row[idx.dept]||'').trim():'',
+        diag:    diag,
+        score:   score,
+        ...pdxFields,
+      });
+    }
+    rowIdx=end;
+    showProgress(rowIdx-1,totalRows);
+
+    if(rowIdx<data.length){
+      setTimeout(processChunk,0); // yield to browser between chunks
+    } else {
+      finishImport(records,mKey,label,fmt);
+    }
+  }
+  setTimeout(processChunk,50); // start after UI updates
+}
+
+function finishImport(records,mKey,label,fmt){
+  // Auto-detect month from vstdate
+  const isoDates=records.map(r=>r.vstdate).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));
+  let autoMin='',autoMax='';
+  if(isoDates.length){
+    isoDates.sort();autoMin=isoDates[0];autoMax=isoDates[isoDates.length-1];
+    const mc={};isoDates.forEach(d=>{const ym=d.slice(0,7);mc[ym]=(mc[ym]||0)+1;});
+    const det=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0][0];
+    if(!mKey){mKey=det;document.getElementById('upMonth').value=mKey;}
+    if(!label){label=thLbl(mKey);document.getElementById('upLabel').value=label;}
+    const b=document.getElementById('adbadge');b.style.display='inline-flex';b.textContent=`⚡ Auto-detect: ${thLbl(det)}`;
+  }
+  if(!mKey){setLbar(false);toast('⚠️ ไม่พบ vstdate — กรุณาเลือกเดือนด้วยตนเอง');return;}
+  if(!label)label=thLbl(mKey)||mKey;
+
+  // Enrich in small chunks too
+  let ei=0;
+  function enrichChunk(){
+    const end=Math.min(ei+1000,records.length);
+    for(let i=ei;i<end;i++){
+      const r=records[i];
+      if(r.score!==null&&r.score<4){r.errType=classify(r.diag,r.score);r.abbrevs=findAbbrevs(r.diag);r.fix=suggest(r.diag,r.score);}
+      else{r.errType='';r.abbrevs=[];r.fix='';}
+    }
+    ei=end;
+    if(ei<records.length){
+      const pb=document.getElementById('importProgress');
+      if(pb)pb.textContent=`⚙️ วิเคราะห์คำวินิจฉัย... ${Math.round(ei/records.length*100)}%`;
+      setTimeout(enrichChunk,0);
+    } else {
+      store.months[mKey]={label,records,importedAt:new Date().toISOString(),fmt};
+      saveStore();setLbar(false);curMonth=mKey;
+      rebuildSels();rebuildAllMSDropdowns();
+      showUpPreview(mKey,records,autoMin,autoMax,fmt);
+      toast(`✅ นำเข้าสำเร็จ ${records.length.toLocaleString()} รายการ (${label})`);
+    }
+  }
+  setTimeout(enrichChunk,0);
+}
+
+function showUpPreview(m,recs,dMin,dMax,fmt){
+  const sc=recs; // ทุก record มีคะแนนแล้ว (0 ถ้าไม่มี diag text)
+  const er=recs.filter(r=>r.score<4);
+  const st=calcScore(recs);
+  const depts=[...new Set(recs.map(r=>r.dept).filter(Boolean))];
+  const score0NoDiag=recs.filter(r=>r.score===0&&!r.diag).length;
+  const dr=(dMin&&dMax)?`<div style="font-size:12px;color:var(--t3);margin-top:9px;">📅 vstdate: <strong style="color:var(--sky);">${fmtThai(dMin)} – ${fmtThai(dMax)}</strong></div>`:'';
+  const fmtNote=fmt==='sql'
+    ?`<div class="info-box" style="margin-top:10px;">
+        📋 รูปแบบ HOSxP SQL · Auto-score จากคำวินิจฉัย · พบ <strong>${depts.length} แผนก</strong>
+        ${score0NoDiag>0?`· <span style="color:var(--s0c);">ไม่มี diag text (คะแนน 0): ${score0NoDiag.toLocaleString()} ราย</span>`:''}
+        <br><small style="color:var(--t3);">⚡ คะแนนคำนวณอัตโนมัติจากข้อความคำวินิจฉัย</small>
+      </div>`
+    :'';
+  document.getElementById('upPreview').innerHTML=`${dr}${fmtNote}
+    <div class="sgrid" style="margin-top:11px;">
+      <div class="scard"><div class="slabel">รายการทั้งหมด</div><div class="sval">${recs.length.toLocaleString()}</div></div>
+      <div class="scard s0"><div class="slabel">ข้อผิดพลาด (0-3)</div><div class="sval">${er.length.toLocaleString()}</div><div class="ssub">${recs.length?((er.length/recs.length)*100).toFixed(1):0}%</div></div>
+      <div class="scard s4"><div class="slabel">คะแนนรวม/เต็ม</div><div class="sval">${st.ss.toLocaleString()}</div><div class="ssub">เต็ม ${st.sm.toLocaleString()}</div></div>
+      <div class="scard s4"><div class="slabel">ร้อยละ</div><div class="sval">${st.pct}%</div><div class="ssub">${qlbl(st.pct)}</div></div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;">
+      <button class="btn bp" onclick="showPage('dash');switchMonth('${m}')">ดู Dashboard →</button>
+      <button class="btn bo" onclick="showPage('errors')">รายการผิดพลาด</button>
+      <button class="btn bs" onclick="exportAll()">⬇ Export Excel</button>
+    </div>`;
+}
+
+// ═══════════════════
+//  AUTO-SCORE v2 — ปรับปรุงตามบริบท รพ.บึงกาฬ
+//  ใช้กฎเกณฑ์เดียวกับการประเมินจริง
+// ═══════════════════
+
+// ─── อวัยวะภายใน/หัตถการที่ไม่ต้องระบุซ้าย-ขวา ────────────────
+const INTERNAL_ORG_RE = /\b(abdomen|abdominal|epigast|periton|inguinal|appendix|appendicitis|stomach|gastric|gastritis|duodenal|duodenum|pylor|liver|hepatic|hepatitis|gallbladder|biliary|bile|cholecyst|cholangitis|pancrea|spleen|splenic|intestin|bowel|ileum|jejunum|colon|colonic|sigmoid|rectal|rectum|anal|anus|perianal|peri.?anal|pelvis|pelvic|uterus|uterine|endometr|myometr|cervix|ovari|fallopian|bladder|urethra|renal|kidney|ureter|prostat|thyroid|parathyroid|adrenal|pharynx|pharyngeal|larynx|laryngeal|parapharyngeal|nasal|sinus|oral|tongue|teeth|tooth|periodon|dental|gingiv|parotid|submandibular|preauricular|dacryocyst|orbital|orbit\b|brain|cerebr|intracran|skull|temporal.?bone|spine|spinal|vertebr|lumbar|cervical.?disc|lung|pulmon|pleural|bronch|trachea|heart|cardiac|coronary|myocard|pericardi|lymphoma|lymph.?node|hemodialysis|dialysis|peritoneal.?dialysis|capd|physical.?therapy|physiotherapy|pneumonia|tuberculosis|sepsis|labour|labor|delivery|obstetric|antenatal|postpartum|phimosis|circumcision|hypothyroid|hyperthyroid|diabetes|hypertension|cholesterol|dyslipidemia|dyslipid|anemia|anaemia|aids|acquired\s+immunodeficiency|hiv\s+infection|asymptomatic\s+hiv|immunodeficiency\s+virus|screening\s+for\s+hiv|atopic\s+dermatitis)\b/i;
+
+// ─── การ F/U ที่สมบูรณ์ → 4, มีคำย่อ → 3, F/U เฉยๆ → 2 ───────
+function scoreFU(txt){
+  const rem = txt.replace(/^(follow[\s-]?up\s*(after\s+treatment\s+of\s+)?|f[/.]?u\s*[-:]*\s*)/i,'').trim();
+  if(!rem) return 2; // F/U เฉยๆ
+  const tl = rem.toLowerCase();
+  // "ortho" = ย่อ orthopaedic
+  if(/\bortho\b/i.test(rem) && !/orthopaedic|orthopedic/i.test(rem)) return 3;
+  // CXR, ECG, USS = ย่อการตรวจ
+  if(/^(cxr|ecg|ekg|uss|utz|cbc|ct|mri)$/i.test(rem.trim())) return 3;
+  // มีตัวย่อที่ยังไม่ได้อธิบาย
+  const abInRem = (rem.match(/\b[A-Z]{2,}\b/g)||[]).filter(a=>!DIRECTION_SET.has(a));
+  const unexplained = abInRem.filter(a=>!isAbbrExplained(a,txt));
+  if(unexplained.length>0) return 3;
+  return 4;
+}
+
+// ─── ตรวจว่าคำย่อมีคำเต็มอธิบายในประโยคนั้นหรือไม่ ─────────────
+function isAbbrExplained(abbr, fullText){
+  // ABBR (full name) หรือ ABBR - full name
+  if(new RegExp('\\b'+abbr+'\\s*[\\(\\-]\\s*\\w','i').test(fullText)) return true;
+  // full name (ABBR)
+  if(new RegExp('\\w[\\s\\w]+\\s*\\(\\s*'+abbr+'\\s*\\)','i').test(fullText)) return true;
+  // ตรวจว่าตัวย่ออยู่ใน parenthetical ที่อธิบายรวมกัน
+  // เช่น "COPD with AE (Chronic Obstructive Pulmonary Disease with acute exacerbation)"
+  const parens = fullText.match(/\([^)]+\)/g)||[];
+  for(const p of parens){
+    if(p.toLowerCase().includes(abbr.toLowerCase())) return true;
+    // ตรวจ initials
+    const words = p.replace(/[()]/g,'').split(/\s+/);
+    const initials = words.map(w=>w[0]?.toUpperCase()||'').join('');
+    if(initials.includes(abbr.toUpperCase())) return true;
+  }
+  return false;
+}
+
+// ─── MAIN autoScore ────────────────────────────────────────────────
+function autoScore(txt, dept){
+  const raw = (txt||'').replace(/[\r\n]/g,' ').trim();
+
+  // ── ตรวจ #B24 / B24 เดี่ยวๆ ก่อน strip เพื่อไม่ให้ถูก ICD filter ──
+  if(/^#?\s*B24\s*$/i.test(raw)) return 4;
+
+  const t = raw.replace(/^[#*\-\s]+/,'').trim();
+
+  // ── ข้อ 1: ไม่มี diag text → score 0 ──────────────
+  if(!t || t==='-' || /^null$/i.test(t)) return 0;
+
+  const tl = t.toLowerCase();
+
+  // ── SCORE 0: บันทึกผิดเกณฑ์ ─────────────────────────────────────
+  // รหัส ICD เดี่ยวๆ (เช่น Z027, K358, Z480) — ตรวจก่อน
+  if(/^[A-Z]\d{2,}$/.test(t.trim())) return 0;
+  // ทุก part เป็นรหัส ICD — แต่ยกเว้น B24 (AIDS) ที่มักเขียนคู่กับชื่อโรคจริง
+  const parts = t.split(/[,\n#*]+/).map(s=>s.replace(/^[#*\-\s]+/,'').trim()).filter(Boolean);
+  const allICD = parts.length>0 && parts.every(p=>/^[A-Z]\d{2,}(\s+\S+)?$/.test(p.trim()));
+  if(allICD && !parts.some(p=>/^B24/i.test(p.trim()))) return 0;
+  // คำบรรยาย ICD (unspecified)
+  if(/\bunspecified\b|\bother\s+and\s+unspecified\b/i.test(t)) return 0;
+  // normal / ปกติ
+  if(/^(normal|ปกติ|no\s+f\/?u)$/i.test(t)) return 0;
+  // R/O เพียงอย่างเดียว (ไม่มีคำวินิจฉัยจริง)
+  if(/^(r\/o|r\.o\.|rule\s*out)\b/i.test(t) && !/,.+/.test(t)) return 0;
+
+  // ── F/U: ตรวจก่อนเสมอ ────────────────────────────────────────────
+  if(/^(follow[\s-]?up|f[/.]?u)\b/i.test(t)) return scoreFU(t);
+
+  // ── หา abbreviations ที่ยังไม่ได้อธิบาย ────────────────────────
+  const allAbbrevs = (t.match(/\b[A-Z]{2,}\b/g)||[]).filter(a=>!DIRECTION_SET.has(a));
+  const unexplainedAbbrevs = allAbbrevs.filter(a=>!isAbbrExplained(a,t));
+
+  // ── SCORE 4: อวัยวะภายใน / หัตถการ / โรคที่ชัดเจน ──────────────
+  // [A] คำวินิจฉัยโรคภายในที่ไม่ต้องระบุข้าง
+  if(INTERNAL_ORG_RE.test(t)){
+    // ยังมีคำย่อที่ยังไม่อธิบาย → score 3
+    if(unexplainedAbbrevs.length>0) return 3;
+    return 4;
+  }
+
+  // [B] กรณีทันตกรรมที่มี diag text → 4
+  if(dept&&/ทันตกรรม/.test(dept)) return 4;
+
+  // [C] animal bite + CAT grade → 4
+  if(/\b(dog|cat|animal|monkey|rat)\s*(bite|scratch)|bite\s+cat(egory)?\s*[123iii]|cat\s*[123iii]|dogbite\s+cat/i.test(t)){
+    if(unexplainedAbbrevs.length>0) return 3;
+    return 4;
+  }
+
+  // [D] vaccine / immunization → 4
+  if(/\bvaccin|\bimmuniz|\brabies\b|\bdiphtheria\b|\btetanus\b|\btoxoid\b|\bpertussis\b/i.test(t)){
+    if(unexplainedAbbrevs.length>0) return 3;
+    return 4;
+  }
+
+  // [E] fracture ทุกประเภทที่ระบุชนิด/กระดูกครบแล้ว → 4
+  if(/fracture/i.test(t)){
+    // fracture ที่แกนกลาง (ไม่ต้องระบุข้าง)
+    if(/fracture\s+(skull|temporal|mandible|clavicle|sternum|rib|vertebr|spine|spinal|pelvis|pelvic|pubis|sacrum|compress|burst|pathol)|temporal\s+bone\s+fracture|rib\s+fracture/i.test(t)){
+      if(unexplainedAbbrevs.length>0) return 3;
+      return 4;
+    }
+    // fracture ที่ระบุชนิดเฉพาะ ไม่ต้องระบุซ้ายขวา
+    if(/intertrochanteric|lefort|le\s*fort|trochanter|intertrochan|proximal\s+phalanx|base\s+of\s+.*(phalanx|metacarpal|metatarsal)|phalanx\s+orbital|orbital\s+floor|orbital\s+frac|fracture\s+orbit|fracture.*orbit|orbit.*fracture|open\s+fracture|closed?\s+fracture|fracture\s+of\s+foot|fracture\s+of\s+(lower|upper)\s+leg|fracture\s+of\s+upper\s+end|fracture\s+of\s+ankle|fracture\s+of\s+(other\s+)?finger|fracture\s+(phalanx|metacarpal|metatarsal|calcaneus|talus|navicular|finger|orbit)/i.test(t)){
+      if(unexplainedAbbrevs.length>0) return 3;
+      return 4;
+    }
+    // muscle strain with R/O fracture → คำวินิจฉัยหลักคือ muscle strain → 4
+    if(/muscle\s+strain/i.test(t)){
+      if(unexplainedAbbrevs.length>0) return 3;
+      return 4;
+    }
+  }
+
+  // [F] wound — ระบุตำแหน่งชัดเจน → 4
+  if(/wound/i.test(t)){
+    if(/wound\s+(at\s+)?(face|forehead|scalp|head|lip|upper\s+lip|lower\s+lip|chin|cheek|nose|ear|neck|chest|back|trunk|genitalia|perineal|abdominal|abdomen)|wound\s+(abdominal|surgical|episiotomy|genitalia|perineal|dehiscence|healing|infected|postoperative|dressing)|abrasion\s+wound\s+(face|head|scalp|forehead|leg|arm|hand|foot|knee|ankle)|(multiple|multi)\s+(abrasion|laceration)\s+wound/i.test(t)){
+      if(unexplainedAbbrevs.length>0) return 3;
+      return 4;
+    }
+    if(/abdominal|surgical|episiotomy|genitalia|perineal|dehiscence|healing|infected\s+wound|infected\s+surgical|postoperative|dressing/i.test(t)){
+      if(unexplainedAbbrevs.length>0) return 3;
+      return 4;
+    }
+  }
+
+  // [G] Mass / Breast — อนุโลม breast mass ทุกรูปแบบ → 4
+  if(/mass\s+at\s+(abdomen|abdominal|chest|pelvic|pelvis|neck|head|brain|liver|gallbladder|pancreas|uterus|thyroid|tongue|cervix)|pelvic\s+mass|liver\s+mass|ovarian\s+(mass|cyst|tumor)|thyroid\s+(mass|nodule)|tongue\s+mass|brain\s+tumor|abdominal\s+mass|bilat(eral)?\s+thyroid/i.test(t)){
+    if(unexplainedAbbrevs.length>0) return 3;
+    return 4;
+  }
+  // breast mass/lump/CA ทุกรูปแบบ → 4 (อนุโลม ไม่บังคับระบุข้าง)
+  if(/\bbreast\s+(mass|lump|ca|cancer|carcinoma)\b|lfet\s+breast|\b(left|right|rt|lt|bilateral|bilat|both)\b.*breast|breast.*(left|right|rt|lt|bilateral|bilat|both)/i.test(t)){
+    if(unexplainedAbbrevs.filter(a=>a!=='CA').length>0) return 3;
+    return 4;
+  }
+
+  // [I] โรค/ภาวะเฉพาะที่อนุโลม 4 คะแนน (ไม่ต้องระบุข้าง/รายละเอียดเพิ่ม)
+  // - Screening HIV/AIDS/B24
+  // - NAP (Normal Abdominal Pain หรือ diagnosis โรงพยาบาล)
+  // - ANEMIA (เลือดจาง ชื่อเต็ม)
+  // - AIDS / HIV infection
+  // - AUB, AKI, CHT ที่มีคำขยาย (จัดการแล้วโดย isAbbrExplained)
+  if(/screening\s+(for\s+)?(hiv|human\s+immunodeficiency|aids)|hiv\s+(infection|test|screen)|asymptomatic\s+hiv|acquired\s+immunodeficiency/i.test(t)){
+    if(unexplainedAbbrevs.length>0) return 3;
+    return 4;
+  }
+  if(/^anemia$|^anaemia$/i.test(t.trim())) return 4;
+  if(/^(nap|naproxen\s+allerg|non.alcohol|non-alcohol)/i.test(t.trim())) return 4;
+
+  // [H] โรคที่ระบุชัดเจนจากชื่อโรคเอง (Specific named diseases)
+  if(/\b(pneumonia|sepsis|septic\s+shock|meningitis|encephalitis|hepatitis|cirrhosis|pancreatitis|cholecystitis|appendicitis|peritonitis|cystitis|pyelonephritis|endocarditis|pericarditis|tuberculosis|malaria|dengue|covid|influenza|asthma|copd|emphysema|pleuritis|bronchitis|pneumothorax|pleural\s+effusion|myocardial\s+infarction|heart\s+failure|atrial\s+fibrillation|stroke|seizure|epilepsy|migraine|meningitis|hydrocephalus|hypertension|hypotension|diabetes|hypoglycemia|hyperglycemia|dyslipidemia|hypothyroid|hyperthyroid|anemia|thalassemia|leukemia|lymphoma|myeloma|renal\s+failure|nephrotic|nephritic|urinary\s+tract|pelvic\s+inflammatory|endometriosis|uterine\s+fibroid|ovarian\s+cyst|ectopic|preeclampsia|eclampsia|placenta|labor|delivery|newborn|jaundice|hepatic\s+encephalopathy|liver\s+cirrhosis|portal\s+hypertension|esophageal\s+varices|peptic\s+ulcer|crohn|colitis|irritable\s+bowel|hemorrhoid|hernia|cholelithiasis|nephrolithiasis|urolithiasis|benign\s+prostatic|erectile|glaucoma|cataract|macular|diabetic\s+retinopathy|otitis|vertigo|tinnitus|hearing\s+loss|sinusitis|rhinitis|pharyngitis|tonsillitis|laryngitis|epiglottitis|thyroiditis|parathyroid|adrenal\s+insufficiency|cushing|acromegaly|addison|sle|rheumatoid|gout|osteoarthritis|osteoporosis|spondylosis|spondylitis|disc\s+herniation|carpal\s+tunnel|trigger\s+finger|de\s+quervain|tendinitis|bursitis|rotator\s+cuff|psoriasis|eczema|atopic|dermatitis|cellulitis|erysipelas|abscess|folliculitis|impetigo|tinea|candidiasis|herpes|scabies|urticaria|angioedema|anaphylaxis|depression|anxiety|schizophrenia|bipolar|adhd|autism|dementia|alzheimer|parkinson|multiple\s+sclerosis|guillain|myasthenia|stroke|tia|subarachnoid|subdural|epidural|brain\s+tumor|glioma|meningioma|acoustic\s+neuroma|pituitary)\b/i.test(t)){
+    if(unexplainedAbbrevs.length>0) return 3;
+    return 4;
+  }
+
+  // ── SCORE 3: มีคำย่อที่ยังไม่ได้อธิบาย ─────────────────────────
+  if(unexplainedAbbrevs.length>0) return 3;
+
+  // ── SCORE 2: ขาดรายละเอียดตำแหน่ง ──────────────────────────────
+  // "ข้าง" ในรูปแบบต่างๆ รวมตัวต่อ เช่น BE (both extremities), BUE, BLE
+  // Lt / Rt / BE / BUE / BLE / B (bilateral) ถือว่าระบุข้างแล้ว
+  const hasside=/right|left|bilateral|both\b|\brt\b|\blt\b|bilat|ซ้าย|ขวา|\bBE\b|\bBUE\b|\bBLE\b|\bB\/L\b/i.test(t);
+
+  // wound/laceration/abrasion ที่ extremities โดยไม่ระบุข้าง → 2
+  // ยกเว้น: ระบุตำแหน่งที่ไม่ต้องมีข้างแล้ว (face, head, scalp, forehead, lip ฯลฯ)
+  if(!hasside && /\b(laceration|incision|contusion|abrasion|stab)\s+wound\b/i.test(t)){
+    const hasSpecificLoc=/face|forehead|scalp|head|lip|chin|cheek|nose|ear|neck|chest|trunk|back|abdomen|genitalia|perineal|surgical|episiotomy|healing|dehiscence|multiple|multi/i.test(t);
+    if(!hasSpecificLoc) return 2;
+  }
+
+  // fracture ที่ extremities ไม่ระบุข้าง และไม่ใช่ชนิดเฉพาะที่ไม่ต้องระบุ → 2
+  if(!hasside && /\bfracture\b/i.test(t)){
+    const isAxial=/skull|temporal|mandible|clavicle|sternum|rib|vertebr|spine|pelv|pubis|sacrum|compress|burst|pathol/i.test(t);
+    const isSpecificType=/intertrochanteric|lefort|le\s*fort|trochanter|proximal\s+phalanx|base\s+of.*phalanx|phalanx\s+orbital|orbital\s+floor|open\s+frac|closed?\s+frac|fracture\s+of\s+foot|fracture\s+of\s+(lower|upper)\s+leg|fracture\s+of\s+upper\s+end|fracture\s+of\s+(other\s+)?finger|fracture\s+orbit|orbital\s+frac|muscle\s+strain/i.test(t);
+    const isFollowUp=/after\s+treatment|follow|f\/u/i.test(t);
+    if(!isAxial && !isSpecificType && !isFollowUp) return 2;
+  }
+
+  // breast mass/lump → ตอนนี้อนุโลมให้ 4 เสมอ (ถือว่าระบุชัดพอ ไม่บังคับข้าง)
+
+  // F/U เฉยๆ ไม่บอกโรค
+  if(/^(follow[\s-]?up|f[/.]?u)\s*$/i.test(t)) return 2;
+
+  // ── SCORE 4: default (ชื่อโรคชัดเจน ไม่มีคำย่อ ระบุตำแหน่งครบ) ─
+  return 4;
+}
+
+// ═══════════════════
+//  CLASSIFY — RT/LT excluded
+// ═══════════════════
+function classify(txt,score){
+  const t=String(txt).trim(),tl=t.toLowerCase();
+  if(score===0){
+    if(!t||t==='-') return'ไม่บันทึกคำวินิจฉัยโรค';
+    if(/^[a-zA-Z]\d{2,}/.test(t)) return'ใช้รหัส ICD แทนคำวินิจฉัย';
+    if(/unspecified|other.*specified/.test(tl)) return'ใช้คำบรรยายรหัส ICD แทนคำวินิจฉัย';
+    if(/^r\/o|^r\.o\./i.test(tl)) return'ใช้ R/O แทนคำวินิจฉัย (ไม่ใช่คำวินิจฉัยสรุป)';
+    return'บันทึกไม่ถูกต้อง / ระบุโรคไม่ได้';
+  }
+  if(score===1)return'บันทึกคำวินิจฉัยไม่ครบตามจำนวนโรค';
+  if(score===2){
+    const vague=['wound','bite','pain','injury','fracture','abscess','laceration','arthritis','arthralgia'];
+    const hasLoc=/right|left|bilateral|rt\s|lt\s|rt\.|lt\.|upper|lower|hand|foot|knee|ankle|wrist|arm|leg|chest|back|neck|hip|shoulder|elbow/i.test(t);
+    if(vague.some(v=>tl.includes(v))&&!hasLoc)return'ขาดรายละเอียดตำแหน่ง/ชนิดโรค';
+    if(/follow.?up|f\/u/i.test(tl))return'คำวินิจฉัยกำกวม (follow up)';
+    return'บันทึกครบแต่ขาดรายละเอียด';
+  }
+  if(score===3){
+    const ab=findAbbrevs(t);
+    if(ab.length>3)return'ใช้คำย่อมากเกินไป';
+    const ds=t.split(/[,\n#]/).filter(x=>x.trim());
+    if(ds.length>=2)return'บางคำวินิจฉัยเป็นคำย่อหรืออ่านไม่ออก';
+    return'คำวินิจฉัยเป็นคำย่อ / ลายมืออ่านไม่ออก';
+  }
+  return'-';
+}
+function findAbbrevs(txt){
+  // *** RT/LT and R/O are excluded — they are directional or notation, not medical abbreviations ***
+  const m=(String(txt).match(/\b[A-Z]{2,}\b/g)||[]);
+  return[...new Set(m.filter(a=>!DIRECTION_SET.has(a)&&!/^\d+$/.test(a)))];
+}
+function suggest(txt,score){
+  const t=String(txt).trim(),tl=t.toLowerCase();
+  if(score===0){
+    if(/^[a-zA-Z]\d{2,}/.test(t))return'ระบุชื่อโรคภาษาไทย/อังกฤษ ไม่ใช้รหัส ICD';
+    if(/unspecified/.test(tl))return'ใช้ชื่อโรคเฉพาะ ไม่ใช้ "unspecified" จากรหัส ICD';
+    if(/^r\/o/i.test(tl))return'สรุปด้วยอาการ/อาการแสดงสำคัญ บันทึก R/O ไว้ใน PE';
+    return'ระบุชื่อโรคที่ชัดเจน พร้อมตำแหน่งและลักษณะ';
+  }
+  if(score===1)return'บันทึกทุกโรคที่ผู้ป่วยเป็นอยู่ในปัจจุบันให้ครบ';
+  if(score===2){
+    if(/follow.?up|f\/u/i.test(tl))return'ระบุว่า Follow up อะไร เช่น Follow up of fracture';
+    const mp={laceration:'เพิ่มตำแหน่ง เช่น laceration wound at Rt hand',wound:'ระบุตำแหน่ง เช่น LW of left ear',bite:'ระบุ CAT เช่น dog bite Rt forearm CAT III',pain:'ระบุตำแหน่ง เช่น Low back pain',fracture:'ระบุกระดูก+ข้าง เช่น Fracture Rt distal radius',abscess:'ระบุตำแหน่ง เช่น Abscess at Rt buttock'};
+    for(const k of Object.keys(mp)){if(tl.includes(k))return mp[k];}
+    return'เพิ่มรายละเอียดชนิด ตำแหน่ง และความรุนแรง';
+  }
+  if(score===3){
+    const ab=findAbbrevs(t).filter(a=>a in ABDICT).slice(0,3);
+    if(ab.length)return'เขียนชื่อโรคเต็ม: '+ab.map(a=>`${a}→${ABDICT[a].split('(')[0].trim()}`).join(' | ');
+    return'เขียนชื่อโรคเต็ม ไม่ใช้คำย่อ';
+  }
+  return'';
+}
+
+// ═══════════════════
+//  DATA HELPERS
+// ═══════════════════
+function getAllRecs(mf,deptF){
+  const ms=mf?[mf]:Object.keys(store.months);
+  const all=[];
+  ms.forEach(m=>{if(store.months[m])store.months[m].records.forEach(r=>all.push({...r,month:m,mLabel:store.months[m].label||thLbl(m)||m}));});
+  if(deptF)return all.filter(r=>r.dept===deptF);
+  return all;
+}
+function recMonth(r){return r.vstdate&&r.vstdate.length>=7?r.vstdate.slice(0,7):'';}
+function calcScore(recs){
+  // ไม่มี NA แล้ว — ทุก record มีคะแนน (0 ถ้าไม่มี diag text)
+  const sc=recs.filter(r=>r.score!==null);
+  const counts=[0,1,2,3,4].map(s=>sc.filter(r=>r.score===s).length);
+  const total=sc.length;
+  const ss=counts[0]*0+counts[1]*1+counts[2]*2+counts[3]*3+counts[4]*4;
+  const sm=total*4;
+  const pct=sm>0?+(ss/sm*100).toFixed(2):0;
+  const avg=total?+(sc.reduce((s,r)=>s+r.score,0)/total).toFixed(2):0;
+  return{total,counts,ss,sm,pct,avg,errors:sc.filter(r=>r.score<4).length,na:0};
+}
+function qlbl(pct){if(pct>=80)return'✅ ดี';if(pct>=60)return'🟡 พอใช้';return'🔴 ต้องปรับปรุง';}
+function qlblTxt(pct){if(pct>=80)return'ดี';if(pct>=60)return'พอใช้';return'ต้องปรับปรุง';}
+function topN(arr,n){const c={};arr.forEach(a=>c[a]=(c[a]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ═══════════════════
+//  DASHBOARD + DEPT CHART
+// ═══════════════════
+let cSD,cET,cDept;
+function renderDash(){
+  if(!Object.keys(store.months).length)return;
+  const deptVals=getMSVals('msd_dashDept');
+  const deptF=deptVals.length===1?deptVals[0]:''; // single dept filter for now
+  let recs=getAllRecs(curMonth);
+  if(deptVals.length>0)recs=recs.filter(r=>deptVals.includes(r.dept));
+  const st=calcScore(recs);
+  const sc=recs.filter(r=>r.score!==null);
+  document.getElementById('dashML').textContent=curMonth?(store.months[curMonth]?.label||thLbl(curMonth)):'ทุกเดือน';
+  document.getElementById('dashInfo').textContent=deptVals.length>0?`กรอง ${deptVals.length} แผนก`:'';
+
+  const sg=document.getElementById('statGrid');
+  sg.innerHTML=`
+    <div class="scard"><div class="slabel">Visit ทั้งหมด</div><div class="sval">${st.total.toLocaleString()}</div><div class="ssub">ที่ประเมิน</div></div>
+    <div class="scard s0"><div class="slabel">ข้อผิดพลาด (0-3)</div><div class="sval">${st.errors.toLocaleString()}</div><div class="ssub">${st.total?((st.errors/st.total)*100).toFixed(1):0}%</div></div>
+    <div class="scard s4"><div class="slabel">คะแนนรวม/เต็ม</div><div class="sval">${st.ss.toLocaleString()}</div><div class="ssub">เต็ม ${st.sm.toLocaleString()}</div></div>
+    <div class="scard s4"><div class="slabel">ร้อยละ</div><div class="sval">${st.pct}%</div><div class="ssub">${qlbl(st.pct)}</div></div>
+    <div class="scard s0"><div class="slabel">คะแนน 0</div><div class="sval">${st.counts[0]}</div><div class="ssub">${st.total?((st.counts[0]/st.total)*100).toFixed(1):0}%</div></div>
+    <div class="scard s1"><div class="slabel">คะแนน 1</div><div class="sval">${st.counts[1]}</div><div class="ssub">${st.total?((st.counts[1]/st.total)*100).toFixed(1):0}%</div></div>
+    <div class="scard s2"><div class="slabel">คะแนน 2</div><div class="sval">${st.counts[2]}</div><div class="ssub">${st.total?((st.counts[2]/st.total)*100).toFixed(1):0}%</div></div>
+    <div class="scard s3"><div class="slabel">คะแนน 3</div><div class="sval">${st.counts[3]}</div><div class="ssub">${st.total?((st.counts[3]/st.total)*100).toFixed(1):0}%</div></div>
+  `;
+
+  // Score doughnut - with % in tooltips
+  const sdCtx=document.getElementById('scoreChart').getContext('2d');
+  if(cSD)cSD.destroy();
+  cSD=new Chart(sdCtx,{type:'doughnut',
+    data:{labels:['คะแนน 0','คะแนน 1','คะแนน 2','คะแนน 3','คะแนน 4'],
+      datasets:[{data:st.counts,backgroundColor:['#e74c3c','#e67e22','#3498db','#27ae60','#9b59b6'],borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11}}},
+        tooltip:{callbacks:{label:ctx=>{const v=ctx.parsed;const pct=st.total?((v/st.total)*100).toFixed(1):0;return` ${ctx.label}: ${v} ราย (${pct}%)`;}}}}
+    }});
+
+  const erR=sc.filter(r=>r.score<4);
+  const etC={};erR.forEach(r=>etC[r.errType]=(etC[r.errType]||0)+1);
+  const etS=Object.entries(etC).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const etCtx=document.getElementById('errTypeChart').getContext('2d');
+  if(cET)cET.destroy();
+  cET=new Chart(etCtx,{type:'bar',
+    data:{labels:etS.map(([k])=>k.length>22?k.slice(0,22)+'…':k),
+      datasets:[{data:etS.map(([,v])=>v),backgroundColor:'rgba(192,57,43,.75)',borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const pct=erR.length?((ctx.parsed.x/erR.length)*100).toFixed(1):0;return` ${ctx.parsed.x} ราย (${pct}%)`;}}}},
+      scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+
+  // Dept chart with % bars
+  const deptMap=buildDeptMap(recs);
+  const topDepts=Object.values(deptMap).filter(d=>d.total>0).sort((a,b)=>b.errors-a.errors).slice(0,10);
+  const deptCtx=document.getElementById('deptChart').getContext('2d');
+  if(cDept)cDept.destroy();
+  if(topDepts.length){
+    cDept=new Chart(deptCtx,{type:'bar',data:{
+      labels:topDepts.map(d=>d.name.length>14?d.name.slice(0,14)+'…':d.name),
+      datasets:[
+        {label:'ร้อยละ (%)',data:topDepts.map(d=>d.pct),backgroundColor:topDepts.map(d=>d.pct>=80?'rgba(39,174,96,.7)':d.pct>=60?'rgba(230,126,34,.7)':'rgba(192,57,43,.7)'),borderRadius:3,yAxisID:'y'},
+        {label:'ข้อผิดพลาด',data:topDepts.map(d=>d.errors),backgroundColor:'rgba(192,57,43,.25)',borderRadius:3,yAxisID:'y2'},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom'}},
+        scales:{
+          y:{position:'left',min:0,max:100,title:{display:true,text:'ร้อยละ (%)'},ticks:{font:{size:9}}},
+          y2:{position:'right',title:{display:true,text:'จำนวนผิดพลาด'},grid:{drawOnChartArea:false},ticks:{font:{size:9}}},
+          x:{ticks:{font:{size:9}}}
+        }}
+    });
+  }
+
+  // Top doctors - use name not code
+  const de={};
+  erR.forEach(r=>{if(!de[r.doctor])de[r.doctor]={e:0,t:0};de[r.doctor].e++;});
+  sc.forEach(r=>{if(!de[r.doctor])de[r.doctor]={e:0,t:0};de[r.doctor].t++;});
+  const td=Object.entries(de).sort((a,b)=>b[1].e-a[1].e).slice(0,10);
+  const mx=td[0]?.[1]?.e||1;
+  document.getElementById('topDocList').innerHTML=td.map(([doc,d])=>`
+    <div style="display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--bg3);">
+      <div style="font-size:12px;min-width:160px;flex:1;color:var(--t2);">${doc}</div>
+      <div style="flex:2;"><div class="pwrap"><div class="pfill" style="width:${(d.e/mx*100).toFixed(0)}%;background:var(--danger);"></div></div></div>
+      <div style="font-size:13px;font-weight:700;color:var(--danger);min-width:36px;text-align:right;">${d.e}</div>
+      <span class="sb sb0">${d.t?((d.e/d.t)*100).toFixed(0):0}%</span>
+    </div>`).join('');
+}
+
+// ═══════════════════
+//  ERRORS PAGE — grouped by doctor default, case list when filtered
+// ═══════════════════
+function clrEF(){
+  ['msd_em','msd_ed','msd_edoc','msd_esc','msd_eet'].forEach(id=>{MS_STATE[id]=new Set();updateMSBtn(id,getPlaceholderForId(id));document.querySelectorAll(`#${id}_list input`).forEach(cb=>cb.checked=false);});
+  document.getElementById('ef_fr').value='';document.getElementById('ef_to').value='';document.getElementById('ef_q').value='';
+  errPage=1;renderErrors();
+}
+
+function hasActiveErrFilter(){
+  return hasMSFilter('msd_em')||hasMSFilter('msd_ed')||hasMSFilter('msd_edoc')||hasMSFilter('msd_esc')||hasMSFilter('msd_eet')||
+    document.getElementById('ef_fr')?.value||document.getElementById('ef_to')?.value||document.getElementById('ef_q')?.value;
+}
+
+function renderErrors(){
+  const ms=getMSVals('msd_em');
+  const depts=getMSVals('msd_ed');
+  const docs=getMSVals('msd_edoc');
+  const scores=getMSVals('msd_esc').map(Number);
+  const errTypes=getMSVals('msd_eet');
+  const q=(document.getElementById('ef_q')?.value||'').toLowerCase();
+  const fr=document.getElementById('ef_fr')?.value||'';
+  const to=document.getElementById('ef_to')?.value||'';
+  const isFiltered=hasActiveErrFilter();
+
+  // Get all error records
+  let recs=getAllRecs('').filter(r=>r.score!==null&&r.score<4);
+  if(ms.length>0)recs=recs.filter(r=>ms.includes(recMonth(r)));
+  if(depts.length>0)recs=recs.filter(r=>depts.includes(r.dept));
+  if(docs.length>0)recs=recs.filter(r=>docs.includes(r.doctor));
+  if(scores.length>0)recs=recs.filter(r=>scores.includes(r.score));
+  if(errTypes.length>0)recs=recs.filter(r=>errTypes.includes(r.errType));
+  if(q)recs=recs.filter(r=>(r.diag||'').toLowerCase().includes(q)||(r.doctor||'').toLowerCase().includes(q)||(r.dept||'').toLowerCase().includes(q));
+  if(fr)recs=recs.filter(r=>r.vstdate>=fr);
+  if(to)recs=recs.filter(r=>r.vstdate<=to);
+
+  // Active filter tags
+  const tags=[];
+  if(ms.length>0)tags.push({label:`เดือน (${ms.length})`,id:'msd_em'});
+  if(depts.length>0)tags.push({label:`แผนก (${depts.length})`,id:'msd_ed'});
+  if(docs.length>0)tags.push({label:`แพทย์ (${docs.length})`,id:'msd_edoc'});
+  if(scores.length>0)tags.push({label:`คะแนน ${scores.join(',')}`,id:'msd_esc'});
+  if(errTypes.length>0)tags.push({label:`ประเภท (${errTypes.length})`,id:'msd_eet'});
+  if(fr||to)tags.push({label:`📅 ${fmtThai(fr)||'...'} – ${fmtThai(to)||'...'}`,id:null});
+  const tagsEl=document.getElementById('errFilterTags');
+  tagsEl.innerHTML=tags.map(t=>`<span class="ftag">${t.label}${t.id?`<span class="fx" onclick="clearMS('${t.id}');renderErrors()">✕</span>`:''}</span>`).join('');
+
+  const dtInfo=(fr||to)?`📅 ${fmtThai(fr)||'...'} – ${fmtThai(to)||'...'}  `:'';
+  document.getElementById('errCnt').innerHTML=`<span style="font-weight:600;color:var(--danger);">${recs.length.toLocaleString()}</span> รายการ ${dtInfo}`;
+  document.getElementById('errViewLabel').textContent=isFiltered?'แสดงรายเคส':'แสดงสรุปรายแพทย์';
+
+  const grouped=document.getElementById('errGrouped');
+  const caseList=document.getElementById('errCaseList');
+
+  if(!isFiltered){
+    // ── DEFAULT: Grouped by doctor, 4 score rows ──────────────
+    caseList.style.display='none';
+    grouped.style.display='block';
+
+    // Group by doctor
+    const byDoc={};
+    recs.forEach(r=>{
+      if(!byDoc[r.doctor])byDoc[r.doctor]={name:r.doctor,total:0,records:[],counts:[0,0,0,0]};
+      byDoc[r.doctor].total++;
+      byDoc[r.doctor].counts[r.score]++;
+      byDoc[r.doctor].records.push(r);
+    });
+    const docList=Object.values(byDoc).sort((a,b)=>b.total-a.total);
+
+    if(!docList.length){
+      grouped.innerHTML='<div class="empty"><div class="ei">✅</div><h3>ไม่พบรายการผิดพลาด</h3><p>ลองเปลี่ยนตัวกรอง</p></div>';
+      return;
+    }
+
+    const allRecsSc=getAllRecs('').filter(r=>r.score!==null);
+    const docTotal={};allRecsSc.forEach(r=>{docTotal[r.doctor]=(docTotal[r.doctor]||0)+1;});
+
+    grouped.innerHTML=docList.map((d,idx)=>{
+      const errPct=docTotal[d.name]?((d.total/docTotal[d.name])*100).toFixed(1):'-';
+      const scoreRows=[0,1,2,3].map(s=>{
+        if(!d.counts[s])return'';
+        const cases=d.records.filter(r=>r.score===s).slice(0,3);
+        const sbc=['sb0','sb1','sb2','sb3'];
+        const rowsBg=['var(--s0bg)','var(--s1bg)','var(--s2bg)','var(--s3bg)'];
+        return`<div class="doc-score-row">
+          <div class="doc-score-label" style="background:${rowsBg[s]};">
+            <span class="sb ${sbc[s]}">คะแนน ${s}</span>
+            <span style="color:var(--t2);font-size:11px;">${d.counts[s]} ราย</span>
+          </div>
+          <div>
+            <div class="twrap" style="border:none;border-radius:0;">
+              <table>
+                <thead><tr style="background:var(--bg3);"><th>วันที่</th><th>แผนก</th><th>HN</th><th>ประเภทผิดพลาด</th><th>คำวินิจฉัย</th><th>คำย่อ</th><th>แนวทางแก้ไข</th></tr></thead>
+                <tbody>
+                  ${cases.map(r=>`<tr>
+                    <td style="font-size:11px;white-space:nowrap;">${fmtThai(r.vstdate)}</td>
+                    <td><span class="dept-chip">${r.dept||'-'}</span></td>
+                    <td style="font-size:11px;">${r.hn}</td>
+                    <td style="font-size:11px;color:var(--danger);">${r.errType}</td>
+                    <td class="dtxt">${esc(r.diag)}</td>
+                    <td style="font-size:11px;color:var(--t3);">${r.abbrevs?.join(', ')||'-'}</td>
+                    <td class="ctxt">${esc(r.fix)}</td>
+                  </tr>`).join('')}
+                  ${d.counts[s]>3?`<tr><td colspan="7" style="padding:6px 11px;font-size:11px;color:var(--t3);font-style:italic;">...และอีก ${d.counts[s]-3} รายการ — เลือกชื่อแพทย์นี้ด้านบนเพื่อดูทั้งหมด</td></tr>`:''}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      return`<div class="doc-err-card">
+        <div class="doc-err-head" onclick="toggleDocErr('de_${idx}')">
+          <div class="doc-err-name">👨‍⚕️ ${d.name}</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:var(--t2);">ผิดพลาด <strong style="color:var(--danger);">${d.total}</strong> ราย</span>
+            <span style="font-size:12px;color:var(--t3);">คิดเป็น ${errPct}%</span>
+            ${[0,1,2,3].filter(s=>d.counts[s]).map(s=>`<span class="sb sb${s}">${d.counts[s]}</span>`).join('')}
+          </div>
+          <span class="doc-err-toggle" id="de_${idx}_arrow">▾</span>
+        </div>
+        <div class="doc-err-body" id="de_${idx}">
+          ${scoreRows||'<div style="padding:10px 14px;font-size:12px;color:var(--t3);">ไม่พบรายการ</div>'}
+        </div>
+      </div>`;
+    }).join('');
+
+    // Auto-open first doctor
+    if(docList.length>0)toggleDocErr('de_0');
+
+  } else {
+    // ── FILTERED: Show individual case list ──────────────────
+    grouped.style.display='none';
+    caseList.style.display='block';
+
+    const tp=Math.ceil(recs.length/EPP);if(errPage>tp)errPage=1;
+    const pr=recs.slice((errPage-1)*EPP,errPage*EPP);
+    const sbc=['sb0','sb1','sb2','sb3'];
+    document.getElementById('errTbody').innerHTML=pr.map((r,i)=>`
+      <tr>
+        <td style="color:var(--t3);font-size:11px;">${(errPage-1)*EPP+i+1}</td>
+        <td style="font-size:12px;white-space:nowrap;">${fmtThai(r.vstdate)}</td>
+        <td style="font-size:11px;"><span class="dept-chip">${r.dept||'-'}</span></td>
+        <td style="font-size:12px;">${r.hn}</td>
+        <td style="font-size:12px;max-width:130px;">${r.doctor}</td>
+        <td><span class="sb ${sbc[r.score]||''}">คะแนน ${r.score}</span></td>
+        <td style="font-size:11px;color:var(--danger);">${r.errType}</td>
+        <td class="dtxt">${esc(r.diag)}</td>
+        <td style="font-size:11px;color:var(--t3);">${r.abbrevs?.join(', ')||'-'}</td>
+        <td class="ctxt">${esc(r.fix)}</td>
+      </tr>`).join('');
+
+    const pg=document.getElementById('errPag');
+    if(tp<=1){pg.innerHTML='';return;}
+    let h=`<button class="pb" onclick="gEP(${Math.max(1,errPage-1)})">‹</button>`;
+    for(let p=1;p<=tp;p++){
+      if(p===1||p===tp||Math.abs(p-errPage)<=2)h+=`<button class="pb ${p===errPage?'active':''}" onclick="gEP(${p})">${p}</button>`;
+      else if(Math.abs(p-errPage)===3)h+=`<span style="padding:0 3px;color:var(--t3)">…</span>`;
+    }
+    h+=`<button class="pb" onclick="gEP(${Math.min(tp,errPage+1)})">›</button><span class="pi">หน้า ${errPage}/${tp}</span>`;
+    pg.innerHTML=h;
+  }
+}
+function gEP(p){errPage=p;renderErrors();}
+function toggleDocErr(id){
+  const body=document.getElementById(id);
+  const arrow=document.getElementById(id+'_arrow');
+  if(!body)return;
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  if(arrow)arrow.style.transform=isOpen?'':'rotate(180deg)';
+}
+
+// ═══════════════════
+//  DOCTORS
+// ═══════════════════
+function clrDF(){
+  ['msd_dm','msd_ddept','msd_ddoc'].forEach(id=>{MS_STATE[id]=new Set();updateMSBtn(id,getPlaceholderForId(id));document.querySelectorAll(`#${id}_list input`).forEach(cb=>cb.checked=false);});
+  document.getElementById('df_fr').value='';document.getElementById('df_to').value='';
+  renderDoctors();
+}
+function renderDoctors(){
+  const ms=getMSVals('msd_dm');
+  const deptVals=getMSVals('msd_ddept');
+  const docVals=getMSVals('msd_ddoc');
+  const q=(document.getElementById('df_q')?.value||'').toLowerCase();
+  const sort=document.getElementById('df_sort')?.value||'err_d';
+  const fr=document.getElementById('df_fr')?.value||'';
+  const to=document.getElementById('df_to')?.value||'';
+
+  let recs=getAllRecs('');
+  if(ms.length>0)recs=recs.filter(r=>ms.includes(recMonth(r)));
+  if(deptVals.length>0)recs=recs.filter(r=>deptVals.includes(r.dept));
+  if(docVals.length>0)recs=recs.filter(r=>docVals.includes(r.doctor));
+  if(fr)recs=recs.filter(r=>r.vstdate>=fr);
+  if(to)recs=recs.filter(r=>r.vstdate<=to);
+
+  // Filter tags
+  const tags=[];
+  if(ms.length>0)tags.push(`เดือน (${ms.length})`);
+  if(deptVals.length>0)tags.push(`แผนก (${deptVals.length})`);
+  if(docVals.length>0)tags.push(`แพทย์ (${docVals.length})`);
+  document.getElementById('docFilterTags').innerHTML=tags.map(t=>`<span class="ftag">${t}</span>`).join('');
+
+  const dm=buildDocMap(recs);
+  let docs=Object.values(dm);
+  if(q)docs=docs.filter(d=>d.name.toLowerCase().includes(q));
+  if(sort==='err_d')docs.sort((a,b)=>b.errors-a.errors);
+  else if(sort==='err_a')docs.sort((a,b)=>a.errors-b.errors);
+  else if(sort==='pct_d')docs.sort((a,b)=>b.pct-a.pct);
+  else if(sort==='pct_a')docs.sort((a,b)=>a.pct-b.pct);
+  else docs.sort((a,b)=>a.name.localeCompare(b.name,'th'));
+
+  if(!docs.length){document.getElementById('docList').innerHTML='<div class="empty"><div class="ei">👨‍⚕️</div><h3>ไม่พบข้อมูล</h3></div>';return;}
+  document.getElementById('docList').innerHTML=docs.map((d,i)=>{
+    const qc=d.pct>=80?'tok':d.pct>=60?'twarn':'terr';
+    const topE=topN(d.errTypes,1)[0]?.[0]||'-';
+    const topAb=topN(d.abbrevAll,5).map(([a,n])=>`${a}(${n})`).join(', ');
+    const deptStr=[...new Set(d.depts)].slice(0,3).map(dp=>`<span class="dept-chip">${dp}</span>`).join(' ');
+    return`<div class="card" style="border-left:4px solid ${d.pct>=80?'var(--success)':d.pct>=60?'var(--warn)':'var(--danger)'};cursor:pointer;" onclick="openDocModal('${esc(d.name)}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:var(--navy);">${i+1}. ${d.name}</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:2px;">แผนก: ${deptStr||'-'} · ข้อผิดพลาดหลัก: ${topE}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="tag ${qc}">${d.pct}% · ${qlbl(d.pct)}</span>
+          <span style="font-size:11px;color:var(--t3);">🖱️ คลิกดูรายละเอียด</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;">
+        <div style="background:var(--bg3);padding:6px 11px;border-radius:6px;text-align:center;min-width:65px;"><div class="slabel">Visit</div><div class="sval" style="font-size:17px;">${d.total}</div></div>
+        <div style="background:var(--s0bg);padding:6px 11px;border-radius:6px;text-align:center;min-width:65px;"><div class="slabel" style="color:var(--s0c);">ผิดพลาด</div><div class="sval" style="font-size:17px;color:var(--s0c);">${d.errors}</div><div class="ssub">${d.total?((d.errors/d.total)*100).toFixed(1):0}%</div></div>
+        <div style="background:var(--bg3);padding:6px 11px;border-radius:6px;text-align:center;min-width:65px;"><div class="slabel">คะแนนรวม</div><div class="sval" style="font-size:17px;">${d.ss}</div></div>
+        <div style="background:var(--bg3);padding:6px 11px;border-radius:6px;text-align:center;min-width:65px;"><div class="slabel">เต็ม</div><div class="sval" style="font-size:17px;">${d.sm}</div></div>
+        <div style="background:var(--bg3);padding:6px 11px;border-radius:6px;text-align:center;min-width:65px;"><div class="slabel">ร้อยละ</div><div class="sval" style="font-size:17px;color:${d.pct>=80?'var(--success)':d.pct>=60?'var(--warn)':'var(--danger)'};">${d.pct}%</div></div>
+
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">
+        ${[0,1,2,3,4].map(s=>`<span class="sb sb${s}">คะแนน ${s}: ${d.counts[s]} (${d.total?((d.counts[s]/d.total)*100).toFixed(1):0}%)</span>`).join('')}
+      </div>
+      ${topAb?`<div style="font-size:11px;color:var(--t3);margin-top:6px;">คำย่อที่ใช้: <strong style="color:var(--t2);">${topAb}</strong></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+
+function openDocModal(docName){
+  const recs=getAllRecs('').filter(r=>r.doctor===docName&&r.score!==null);
+  const erR=recs.filter(r=>r.score<4);
+  const dm=buildDocMap(recs);const d=dm[docName]||{counts:[0,0,0,0,0],errors:0,ss:0,sm:0,pct:0,total:0,abbrevAll:[],errTypes:[]};
+  const pct=d.pct;
+  const etC={};erR.forEach(r=>etC[r.errType]=(etC[r.errType]||0)+1);
+  const topEL=Object.entries(etC).sort((a,b)=>b[1]-a[1]);
+  const topAb=topN(d.abbrevAll,10);
+  const errByDate={};erR.forEach(r=>{const ym=recMonth(r);if(!errByDate[ym])errByDate[ym]=0;errByDate[ym]++;});
+  // Depts this doctor works in
+  const deptC={};recs.forEach(r=>{if(r.dept)deptC[r.dept]=(deptC[r.dept]||0)+1;});
+
+  document.getElementById('mdocName').textContent=`👨‍⚕️ ${docName}`;
+  document.getElementById('mdocBody').innerHTML=`
+    <div class="sgrid" style="margin-bottom:12px;">
+      <div class="scard"><div class="slabel">Visit</div><div class="sval">${d.total}</div></div>
+      <div class="scard s0"><div class="slabel">ผิดพลาด</div><div class="sval">${d.errors}</div></div>
+      <div class="scard s4"><div class="slabel">คะแนนรวม</div><div class="sval">${d.ss}</div><div class="ssub">เต็ม ${d.sm}</div></div>
+      <div class="scard s4"><div class="slabel">ร้อยละ</div><div class="sval">${pct}%</div><div class="ssub">${qlbl(pct)}</div></div>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">${[0,1,2,3,4].map(s=>`<span class="sb sb${s}">คะแนน ${s}: ${d.counts[s]}</span>`).join('')}</div>
+    ${Object.keys(deptC).length?`<div style="margin-bottom:10px;font-size:12px;color:var(--t2);">แผนกที่ให้บริการ: ${Object.entries(deptC).sort((a,b)=>b[1]-a[1]).map(([dp,n])=>`<span class="dept-chip">${dp}(${n})</span>`).join(' ')}</div>`:''}
+    <div class="card" style="margin-bottom:11px;">
+      <div class="ctitle">⚠️ ประเภทข้อผิดพลาด</div>
+      ${topEL.length?`<div class="twrap"><table><thead><tr><th>ประเภท</th><th>จำนวน</th><th>%</th></tr></thead><tbody>${topEL.map(([t,n])=>`<tr><td>${t}</td><td style="font-weight:700;color:var(--danger);">${n}</td><td>${d.errors?((n/d.errors)*100).toFixed(1):0}%</td></tr>`).join('')}</tbody></table></div>`:'<div style="color:var(--t3);font-size:12px;">ไม่มีข้อผิดพลาด</div>'}
+    </div>
+    <div class="card" style="margin-bottom:11px;">
+      <div class="ctitle">📅 ข้อผิดพลาดรายเดือน (vstdate)</div>
+      ${Object.entries(errByDate).sort().map(([ym,n])=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--bg3);font-size:12px;"><span style="min-width:110px;">${thLbl(ym)}</span><div style="flex:1;"><div class="pwrap"><div class="pfill" style="width:${(n/Math.max(...Object.values(errByDate))*100).toFixed(0)}%;background:var(--danger);"></div></div></div><span style="font-weight:700;color:var(--danger);min-width:28px;text-align:right;">${n}</span></div>`).join('')}
+    </div>
+    ${topAb.length?`<div class="card" style="margin-bottom:11px;"><div class="ctitle">📖 คำย่อที่ใช้บ่อย</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${topAb.map(([a,n])=>`<span class="sb sb3">${a}(${n})</span>`).join('')}</div></div>`:''}
+    <div class="card"><div class="ctitle">📋 รายการผิดพลาดล่าสุด (20 รายการ)</div>
+      <div class="twrap"><table><thead><tr><th>วันที่</th><th>แผนก</th><th>HN</th><th>คะแนน</th><th>คำวินิจฉัย</th><th>แนวทางแก้ไข</th></tr></thead>
+        <tbody>${erR.sort((a,b)=>b.vstdate.localeCompare(a.vstdate)).slice(0,20).map(r=>`
+          <tr><td style="font-size:11px;white-space:nowrap;">${fmtThai(r.vstdate)}</td>
+          <td><span class="dept-chip">${r.dept||'-'}</span></td>
+          <td style="font-size:11px;">${r.hn}</td>
+          <td><span class="sb sb${r.score}">คะแนน ${r.score}</span></td>
+          <td class="dtxt">${esc(r.diag)}</td>
+          <td class="ctxt">${esc(r.fix)}</td></tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>
+  `;
+  document.getElementById('docModal').style.display='flex';
+}
+function closeModal(){document.getElementById('docModal').style.display='none';}
+
+// ═══════════════════
+//  DEPARTMENTS PAGE
+// ═══════════════════
+let cDeptComp;
+function clrDEP(){document.getElementById('dep_fr').value='';document.getElementById('dep_to').value='';renderDepts();}
+function renderDepts(){
+  const ms=getMSVals('msd_depM');
+  const q=(document.getElementById('dep_q')?.value||'').toLowerCase();
+  const sort=document.getElementById('dep_sort')?.value||'err_d';
+  const fr=document.getElementById('dep_fr')?.value||'';
+  const to=document.getElementById('dep_to')?.value||'';
+
+  let recs=getAllRecs('');
+  if(ms.length>0)recs=recs.filter(r=>ms.includes(recMonth(r)));
+  if(fr)recs=recs.filter(r=>r.vstdate>=fr);
+  if(to)recs=recs.filter(r=>r.vstdate<=to);
+
+  const dm=buildDeptMap(recs);
+  let depts=Object.values(dm);
+  if(q)depts=depts.filter(d=>d.name.toLowerCase().includes(q));
+  if(sort==='err_d')depts.sort((a,b)=>b.errors-a.errors);
+  else if(sort==='pct_a')depts.sort((a,b)=>a.pct-b.pct);
+  else if(sort==='pct_d')depts.sort((a,b)=>b.pct-a.pct);
+  else depts.sort((a,b)=>a.name.localeCompare(b.name,'th'));
+
+  // Chart — top 12 by errors
+  const top12=depts.filter(d=>d.total>0).slice(0,12);
+  const dctx=document.getElementById('deptCompChart').getContext('2d');
+  if(cDeptComp)cDeptComp.destroy();
+  cDeptComp=new Chart(dctx,{type:'bar',data:{
+    labels:top12.map(d=>d.name.length>14?d.name.slice(0,14)+'…':d.name),
+    datasets:[
+      {label:'ร้อยละ',data:top12.map(d=>d.pct),backgroundColor:top12.map(d=>d.pct>=80?'rgba(39,174,96,.7)':d.pct>=60?'rgba(230,126,34,.7)':'rgba(192,57,43,.7)'),borderRadius:3,yAxisID:'y'},
+    ]},options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{min:0,max:100,title:{display:true,text:'ร้อยละ (%)'}},x:{ticks:{font:{size:10}}}},
+      plugins:{legend:{display:false}}}});
+
+  if(!depts.length){document.getElementById('deptList').innerHTML='<div class="empty"><div class="ei">🏥</div><h3>ไม่พบข้อมูล</h3></div>';return;}
+  document.getElementById('deptList').innerHTML=depts.map((d,i)=>{
+    const qc=d.pct>=80?'tok':d.pct>=60?'twarn':'terr';
+    const topE=topN(d.errTypes,1)[0]?.[0]||'-';
+    return`<div class="card" style="border-left:4px solid ${d.pct>=80?'var(--success)':d.pct>=60?'var(--warn)':'var(--danger)'};margin-bottom:9px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:var(--navy);">${i+1}. ${d.name}</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:2px;">ข้อผิดพลาดหลัก: ${topE}</div>
+        </div>
+        <span class="tag ${qc}">${d.pct}% · ${qlbl(d.pct)}</span>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;">
+        <div style="background:var(--bg3);padding:5px 10px;border-radius:5px;text-align:center;min-width:62px;"><div class="slabel">Visit</div><div class="sval" style="font-size:16px;">${d.total}</div></div>
+        <div style="background:var(--s0bg);padding:5px 10px;border-radius:5px;text-align:center;min-width:62px;"><div class="slabel" style="color:var(--s0c);">ผิดพลาด</div><div class="sval" style="font-size:16px;color:var(--s0c);">${d.errors}</div></div>
+        <div style="background:var(--bg3);padding:5px 10px;border-radius:5px;text-align:center;min-width:62px;"><div class="slabel">คะแนนรวม</div><div class="sval" style="font-size:16px;">${d.ss}</div></div>
+        <div style="background:var(--bg3);padding:5px 10px;border-radius:5px;text-align:center;min-width:62px;"><div class="slabel">เต็ม</div><div class="sval" style="font-size:16px;">${d.sm}</div></div>
+        <div style="background:var(--bg3);padding:5px 10px;border-radius:5px;text-align:center;min-width:62px;"><div class="slabel">ร้อยละ</div><div class="sval" style="font-size:16px;color:${d.pct>=80?'var(--success)':d.pct>=60?'var(--warn)':'var(--danger)'};">${d.pct}%</div></div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">${[0,1,2,3,4].map(s=>`<span class="sb sb${s}">คะแนน ${s}: ${d.counts[s]}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════
+//  ABBREV — all months, no R/O
+// ═══════════════════
+function renderAbbrev(){
+  const q=(document.getElementById('ab_q')?.value||'').toLowerCase();
+  const sort=document.getElementById('ab_sort')?.value||'freq';
+  // collect from ALL months (not filtered)
+  const erRecs=getAllRecs('').filter(r=>r.score!==null&&r.score<4);
+  const usage={};
+  erRecs.forEach(r=>(r.abbrevs||[]).forEach(a=>{
+    // Exclude R/O and direction words
+    if(!DIRECTION_SET.has(a)&&a!=='R/O'&&a!=='RO')usage[a]=(usage[a]||0)+1;
+  }));
+  const all={...Object.fromEntries(Object.entries(ABDICT).map(([k,v])=>[k,{meaning:v,count:usage[k]||0}]))};
+  Object.keys(usage).forEach(a=>{if(!all[a])all[a]={meaning:'ไม่มีในพจนานุกรม — โปรดระบุชื่อโรคเต็ม',count:usage[a]};});
+  let items=Object.entries(all).filter(([k,v])=>v.count>0||k in ABDICT);
+  if(q)items=items.filter(([k,v])=>k.toLowerCase().includes(q)||v.meaning.toLowerCase().includes(q));
+  if(sort==='freq')items.sort((a,b)=>b[1].count-a[1].count);else items.sort((a,b)=>a[0].localeCompare(b[0]));
+  document.getElementById('abCnt').textContent=`${items.length} รายการ (รวมทุกเดือน)`;
+  document.getElementById('abGrid').innerHTML=items.map(([abbr,d])=>`
+    <div class="acard"><div class="acode">${abbr}</div>
+      <div class="amean">${d.meaning.split('(')[0].trim()}${d.meaning.includes('(')?`<small>(${d.meaning.split('(').slice(1).join('(').replace(/\)/,'').trim()})</small>`:''}</div>
+      ${d.count>0?`<div class="acnt">${d.count}</div>`:''}
+    </div>`).join('');
+}
+
+// ═══════════════════
+//  TREND — vstdate based
+// ═══════════════════
+let cTR,cTC;
+function renderTrend(){
+  const deptVals=getMSVals('msd_trDept');
+  let allRecs=getAllRecs('').filter(r=>r.score!==null);
+  if(deptVals.length>0)allRecs=allRecs.filter(r=>deptVals.includes(r.dept));
+  const byYM={};
+  allRecs.forEach(r=>{const ym=recMonth(r);if(!ym)return;if(!byYM[ym])byYM[ym]=[];byYM[ym].push(r);});
+  const months=Object.keys(byYM).sort();
+  if(!months.length)return;
+  const mData=months.map(ym=>{const st=calcScore(byYM[ym]);return{ym,label:thLbl(ym),...st};});
+
+  const tc=document.getElementById('trendChart').getContext('2d');
+  if(cTR)cTR.destroy();
+  cTR=new Chart(tc,{type:'line',data:{labels:mData.map(d=>d.label),datasets:[
+    {label:'ร้อยละ (%)',data:mData.map(d=>d.pct),borderColor:'#0A2647',backgroundColor:'rgba(10,38,71,.1)',tension:.3,fill:true,pointRadius:5,yAxisID:'y'},
+    {label:'คะแนนเฉลี่ย',data:mData.map(d=>d.avg),borderColor:'#2C74B3',backgroundColor:'transparent',tension:.3,pointRadius:4,borderDash:[5,3],yAxisID:'y2'},
+  ]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:'left',min:0,max:100,ticks:{stepSize:20},title:{display:true,text:'ร้อยละ (%)'}},y2:{position:'right',min:0,max:4,ticks:{stepSize:1},grid:{drawOnChartArea:false},title:{display:true,text:'คะแนนเฉลี่ย'}}},plugins:{legend:{position:'bottom'}}}});
+
+  const tc2=document.getElementById('trendCntChart').getContext('2d');
+  if(cTC)cTC.destroy();
+  cTC=new Chart(tc2,{type:'bar',data:{labels:mData.map(d=>d.label),datasets:[
+    {label:'ประเมิน',data:mData.map(d=>d.total),backgroundColor:'rgba(44,116,179,.5)',borderRadius:3},
+    {label:'ผิดพลาด',data:mData.map(d=>d.errors),backgroundColor:'rgba(192,57,43,.7)',borderRadius:3},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+
+  document.getElementById('trendTbody').innerHTML=mData.map(d=>`
+    <tr>
+      <td><strong>${d.label}</strong><div style="font-size:10px;color:var(--t3);">${d.ym}</div></td>
+      <td>${d.total.toLocaleString()}</td><td>${d.ss.toLocaleString()}</td><td>${d.sm.toLocaleString()}</td>
+      <td><strong>${d.pct}%</strong></td>
+      <td><span class="sb sb0">${d.counts[0]}</span></td><td><span class="sb sb1">${d.counts[1]}</span></td>
+      <td><span class="sb sb2">${d.counts[2]}</span></td><td><span class="sb sb3">${d.counts[3]}</span></td>
+      <td><span class="sb sb4">${d.counts[4]}</span></td>
+      <td>${qlbl(d.pct)}</td>
+    </tr>`).join('');
+}
+
+// ═══════════════════
+//  PROBLEMS BY MONTH (dynamic from actual data)
+// ═══════════════════
+function renderProblems(){
+  const ms=getMSVals('msd_probM');
+  const deptVals=getMSVals('msd_probDept');
+  let recs=getAllRecs('').filter(r=>r.score!==null&&r.score<4);
+  if(ms.length>0)recs=recs.filter(r=>ms.includes(recMonth(r)));
+  if(deptVals.length>0)recs=recs.filter(r=>deptVals.includes(r.dept));
+
+  const mLabels=ms.length>0?ms.map(m=>store.months[m]?.label||thLbl(m)).join(', '):'ทุกเดือน (รวม)';
+  const deptLabel=deptVals.length>0?` · แผนก: ${deptVals.join(', ')}`:'';
+  document.getElementById('probInfo').textContent=`${recs.length.toLocaleString()} รายการ`;
+
+  if(!recs.length){
+    document.getElementById('probContent').innerHTML='<div class="empty"><div class="ei">✅</div><h3>ไม่พบข้อผิดพลาดในเดือนที่เลือก</h3></div>';
+    return;
+  }
+
+  // Error type frequency
+  const etC={};recs.forEach(r=>etC[r.errType]=(etC[r.errType]||0)+1);
+  const etSorted=Object.entries(etC).sort((a,b)=>b[1]-a[1]);
+  const total=recs.length;
+
+  // Abbreviation frequency
+  const abC={};recs.forEach(r=>(r.abbrevs||[]).forEach(a=>{if(!DIRECTION_SET.has(a))abC[a]=(abC[a]||0)+1;}));
+  const topAb=Object.entries(abC).sort((a,b)=>b[1]-a[1]).slice(0,10);
+
+  // Dept breakdown of errors
+  const depEC={};recs.forEach(r=>{if(r.dept)depEC[r.dept]=(depEC[r.dept]||0)+1;});
+  const topDeptErr=Object.entries(depEC).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  // Example cases per error type (up to 3 per type)
+  const examples={};
+  etSorted.slice(0,5).forEach(([et])=>{
+    examples[et]=recs.filter(r=>r.errType===et).slice(0,3).map(r=>({hn:r.hn,diag:r.diag,doctor:r.doctor,fix:r.fix,score:r.score,dept:r.dept,date:fmtThai(r.vstdate)}));
+  });
+
+  document.getElementById('probContent').innerHTML=`
+    <div class="card">
+      <div class="ctitle">📊 สรุปประเภทข้อผิดพลาด — ${mLabels}${deptLabel}</div>
+      <div class="twrap" style="margin-bottom:12px;"><table>
+        <thead><tr><th>อันดับ</th><th>ประเภทข้อผิดพลาด</th><th>จำนวน</th><th>%</th><th>แนวทางแก้ไขหลัก</th></tr></thead>
+        <tbody>${etSorted.map(([t,n],i)=>`
+          <tr>
+            <td style="font-weight:700;color:var(--t3);font-size:13px;">${i+1}</td>
+            <td style="color:var(--danger);font-size:13px;">${t}</td>
+            <td style="font-weight:700;font-size:13px;">${n}</td>
+            <td>${((n/total)*100).toFixed(1)}%</td>
+            <td style="font-size:12px;color:var(--sky);">${getProbFix(t)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>
+
+    ${topDeptErr.length>1?`<div class="card">
+      <div class="ctitle">🏥 แผนกที่มีข้อผิดพลาดสูงสุด</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${topDeptErr.map(([dp,n],i)=>`
+          <div style="background:var(--bg3);border-radius:7px;padding:8px 14px;min-width:130px;text-align:center;">
+            <div style="font-size:10px;color:var(--t3);margin-bottom:3px;">${i+1}. ${dp}</div>
+            <div style="font-size:20px;font-weight:700;color:var(--danger);">${n}</div>
+            <div style="font-size:10px;color:var(--t3);">${((n/total)*100).toFixed(1)}%</div>
+          </div>`).join('')}
+      </div>
+    </div>`:''}
+
+    ${topAb.length?`<div class="card">
+      <div class="ctitle">📖 คำย่อที่พบบ่อยในเดือนนี้ (ไม่รวม RT/LT)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;">${topAb.map(([a,n])=>`
+        <div style="background:var(--s3bg);border:1px solid rgba(39,174,96,.3);border-radius:7px;padding:6px 11px;font-size:12px;">
+          <strong style="color:var(--s3c);">${a}</strong> <span style="color:var(--t3);">(${n}ครั้ง)</span>
+          ${ABDICT[a]?`<div style="font-size:10px;color:var(--t2);margin-top:2px;">${ABDICT[a].split('(')[0].trim()}</div>`:''}
+        </div>`).join('')}
+      </div>
+    </div>`:''}
+
+    ${etSorted.slice(0,5).map(([et,n])=>`
+      <div class="card">
+        <div class="ctitle">⚠️ ${et} <span class="ctag">${n} ราย</span></div>
+        <div class="info-box" style="margin-bottom:10px;">${getProbFix(et)}</div>
+        <div class="twrap"><table>
+          <thead><tr><th>วันที่</th><th>แผนก</th><th>แพทย์</th><th>คะแนน</th><th>คำวินิจฉัย (ต้องแก้ไข)</th><th>แนวทางที่ถูกต้อง</th></tr></thead>
+          <tbody>${(examples[et]||[]).map(e=>`
+            <tr><td style="font-size:11px;white-space:nowrap;">${e.date}</td>
+              <td><span class="dept-chip">${e.dept||'-'}</span></td>
+              <td style="font-size:12px;">${e.doctor}</td>
+              <td><span class="sb sb${e.score}">คะแนน ${e.score}</span></td>
+              <td class="dtxt">${esc(e.diag)}</td>
+              <td class="ctxt">${esc(e.fix)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>
+        ${n>3?`<div style="font-size:11px;color:var(--t3);margin-top:7px;padding:0 6px;">...และอีก ${n-3} รายการ → กรองในหน้า "รายการผิดพลาด"</div>`:''}
+      </div>`).join('')}
+  `;
+}
+
+function getProbFix(errType){
+  const map={
+    'ใช้รหัส ICD แทนคำวินิจฉัย':'ไม่ใช้รหัส ICD แทนคำวินิจฉัยโรค ให้ระบุชื่อโรคที่ชัดเจนเป็นภาษาไทยหรืออังกฤษ',
+    'ใช้คำบรรยายรหัส ICD แทนคำวินิจฉัย':'ไม่ใช้คำบรรยายรหัส ICD แทนคำวินิจฉัยโรค',
+    'ใช้ R/O แทนคำวินิจฉัย':'กรณี R/O ให้สรุปด้วยอาการ/อาการแสดงที่สำคัญ บันทึก R/O ไว้ใน Physical examination',
+    'บันทึกคำวินิจฉัยไม่ครบตามจำนวนโรค':'บันทึกทุกโรคที่ผู้ป่วยเป็นอยู่ในปัจจุบันให้ครบถ้วน',
+    'ขาดรายละเอียดตำแหน่ง/ชนิดโรค':'ระบุตำแหน่งโรค ชนิดโรค และระดับความรุนแรงให้ครบ',
+    'คำวินิจฉัยกำกวม (follow up)':'ระบุว่า Follow up อะไร เช่น Follow up of Fracture Rt tibia',
+    'บันทึกครบแต่ขาดรายละเอียด':'เพิ่มรายละเอียดชนิดโรค ตำแหน่ง และความรุนแรง',
+    'คำวินิจฉัยเป็นคำย่อ / ลายมืออ่านไม่ออก':'เขียนชื่อโรคเต็ม ไม่ใช้คำย่อ',
+    'บางคำวินิจฉัยเป็นคำย่อหรืออ่านไม่ออก':'บันทึกคำวินิจฉัยทุกโรคเป็นชื่อเต็ม ไม่ใช้คำย่อ',
+    'ใช้คำย่อมากเกินไป':'เขียนชื่อโรคเต็มทุกโรค เช่น HT→Hypertension, DM→Diabetes Mellitus',
+  };
+  return map[errType]||'ตรวจสอบหลักเกณฑ์การบันทึกคำวินิจฉัยโรคอีกครั้ง';
+}
+
+// ═══════════════════
+//  MONTHS MANAGE
+// ═══════════════════
+function renderMonths(){
+  const ms=Object.keys(store.months).sort().reverse();
+  if(!ms.length){document.getElementById('monthList').innerHTML='<div class="empty"><div class="ei">🗂️</div><h3>ยังไม่มีข้อมูล</h3></div>';return;}
+  document.getElementById('monthList').innerHTML=ms.map(m=>{
+    const d=store.months[m];
+    const sc=d.records.filter(r=>r.score!==null);
+    const st=calcScore(sc);
+    const depts=[...new Set(d.records.map(r=>r.dept).filter(Boolean))].length;
+    const vstYM=[...new Set(d.records.map(r=>recMonth(r)).filter(Boolean))].sort();
+    const imported=d.importedAt?new Date(d.importedAt).toLocaleString('th-TH'):'-';
+    return`<div class="card" style="margin-bottom:10px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--navy);">${d.label||thLbl(m)||m}</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:2px;">key: ${m} · นำเข้าเมื่อ: ${imported} · ${d.fmt==='sql'?'📋 HOSxP SQL':'📊 มีคะแนน'}</div>
+          <div style="font-size:11px;color:var(--sky);margin-top:2px;">📅 vstdate: ${vstYM.map(ym=>`<strong>${thLbl(ym)}</strong>`).join(', ')} · ${depts} แผนก</div>
+        </div>
+        <div style="display:flex;gap:7px;">
+          <button class="btn bk bsm" onclick="switchMonth('${m}');showPage('dash')">📊 Dashboard</button>
+          <button class="btn bd bsm" onclick="delMonth('${m}')">🗑 ลบ</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;">
+        <div style="background:var(--bg3);padding:5px 10px;border-radius:5px;text-align:center;min-width:60px;"><div class="slabel">รายการ</div><div class="sval" style="font-size:15px;">${d.records.length.toLocaleString()}</div></div>
+        <div style="background:var(--s0bg);padding:5px 10px;border-radius:5px;text-align:center;min-width:60px;"><div class="slabel" style="color:var(--s0c);">ผิดพลาด</div><div class="sval" style="font-size:15px;color:var(--s0c);">${st.errors}</div></div>
+        <div style="background:var(--bg3);padding:5px 10px;border-radius:5px;text-align:center;min-width:60px;"><div class="slabel">ร้อยละ</div><div class="sval" style="font-size:15px;color:${st.pct>=80?'var(--success)':st.pct>=60?'var(--warn)':'var(--danger)'};">${st.pct}%</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function delMonth(m){if(!confirm(`ลบข้อมูล "${store.months[m]?.label||m}"?`))return;delete store.months[m];saveStore();if(curMonth===m)curMonth='';rebuildSels();renderMonths();toast('🗑 ลบเรียบร้อย');}
+
+// ═══════════════════
+//  BUILD MAPS
+// ═══════════════════
+function buildDocMap(recs){
+  const dm={};
+  recs.filter(r=>r.score!==null).forEach(r=>{
+    if(!dm[r.doctor])dm[r.doctor]={name:r.doctor,code:r.code||'',total:0,counts:[0,0,0,0,0],errors:0,abbrevAll:[],errTypes:[],depts:[],na:0};
+    dm[r.doctor].total++;dm[r.doctor].counts[r.score]++;if(r.score<4){dm[r.doctor].errors++;dm[r.doctor].abbrevAll.push(...(r.abbrevs||[]));dm[r.doctor].errTypes.push(r.errType);}
+    if(r.dept)dm[r.doctor].depts.push(r.dept);
+  });
+  Object.values(dm).forEach(d=>{d.ss=d.counts[0]*0+d.counts[1]*1+d.counts[2]*2+d.counts[3]*3+d.counts[4]*4;d.sm=d.total*4;d.pct=d.sm>0?+(d.ss/d.sm*100).toFixed(2):0;d.na=0;});
+  return dm;
+}
+function buildDeptMap(recs){
+  const dm={};
+  recs.filter(r=>r.score!==null&&r.dept).forEach(r=>{
+    if(!dm[r.dept])dm[r.dept]={name:r.dept,total:0,counts:[0,0,0,0,0],errors:0,errTypes:[]};
+    dm[r.dept].total++;dm[r.dept].counts[r.score]++;if(r.score<4){dm[r.dept].errors++;dm[r.dept].errTypes.push(r.errType);}
+  });
+  Object.values(dm).forEach(d=>{d.ss=d.counts[0]*0+d.counts[1]*1+d.counts[2]*2+d.counts[3]*3+d.counts[4]*4;d.sm=d.total*4;d.pct=d.sm>0?+(d.ss/d.sm*100).toFixed(2):0;});
+  return dm;
+}
+
+// ═══════════════════
+//  EXPORT — 7 SHEETS (matching sample format)
+// ═══════════════════
+function exportAll(){
+  const ms=Object.keys(store.months);if(!ms.length){toast('⚠️ ไม่มีข้อมูล');return;}
+  const useM=curMonth||'';
+  const allRecs=getAllRecs(useM);
+  const sc=allRecs.filter(r=>r.score!==null);
+  const erRecs=allRecs.filter(r=>r.score!==null&&r.score<4);
+  const st=calcScore(allRecs);
+  const mLabel=useM?(store.months[useM]?.label||thLbl(useM)||useM):'ทุกเดือน';
+  const wb=XLSX.utils.book_new();
+
+  // Sheet 1: สรุปภาพรวม
+  const dm=buildDocMap(allRecs);
+  const s1=[
+    ['รายงานผลการตรวจสอบคุณภาพการบันทึกคำวินิจฉัยโรค (Diagnosis Text Audit)'],
+    [`ข้อมูลผู้ป่วยนอก ${mLabel}`],[''],
+    ['สรุปภาพรวม'],
+    ['จำนวนที่ประเมิน (Visit)',st.total],['คะแนนรวม',st.ss],['คะแนนเต็ม',st.sm],['ร้อยละ',st.pct+'%'],
+    ['คะแนน 0',st.counts[0]],['คะแนน 1',st.counts[1]],['คะแนน 2',st.counts[2]],['คะแนน 3',st.counts[3]],['คะแนน 4',st.counts[4]],[''],
+    ['ลำดับ','รหัสแพทย์','ชื่อแพทย์/ผู้บันทึก','0 คะแนน','1 คะแนน','2 คะแนน','3 คะแนน','4 คะแนน','Visit ทั้งหมด','คะแนนรวม','คะแนนเต็ม','ร้อยละ','สรุปคุณภาพ'],
+  ];
+  Object.values(dm).sort((a,b)=>b.pct-a.pct).forEach((d,i)=>s1.push([i+1,d.code,d.name,d.counts[0],d.counts[1],d.counts[2],d.counts[3],d.counts[4],d.total,d.ss,d.sm,d.pct+'%',qlblTxt(d.pct)]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'สรุปภาพรวม');
+
+  // Sheet 2: ข้อมูลรายครั้ง
+  const s2=[['วันที่ (vstdate)','เดือน','แผนก','HN','VN','รหัสแพทย์','แพทย์/ผู้บันทึก','คำวินิจฉัยโรค','คะแนน']];
+  allRecs.forEach(r=>s2.push([r.vstdate,thLbl(recMonth(r)),r.dept||'',r.hn,r.vn,r.code,r.doctor,r.diag,r.score!==null?r.score:0]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'ข้อมูลรายครั้ง');
+
+  // Sheet 3: การกระจายคะแนน
+  const s3=[['การกระจายคะแนนคำวินิจฉัยโรคแยกตามแพทย์'],
+    ['รหัสแพทย์','แพทย์/ผู้บันทึก','Visit ทั้งหมด','คะแนน 0','คะแนน 1','คะแนน 2','คะแนน 3','คะแนน 4','คะแนนรวม','คะแนนเต็ม','ร้อยละ','สรุป']];
+  Object.values(dm).sort((a,b)=>b.pct-a.pct).forEach(d=>s3.push([d.code,d.name,d.total,d.counts[0],d.counts[1],d.counts[2],d.counts[3],d.counts[4],d.ss,d.sm,d.pct+'%',qlblTxt(d.pct)]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'การกระจายคะแนน');
+
+  // Sheet 4: วิเคราะห์ความผิดพลาด
+  const etC={};erRecs.forEach(r=>etC[r.errType]=(etC[r.errType]||0)+1);
+  const s4=[['วิเคราะห์ประเภทความผิดพลาด'],['คะแนน 0-3 = ผิดพลาด | คะแนน 4 = ถูกต้อง'],[''],
+    ['ประเภทข้อผิดพลาด','จำนวน','%','แนวทางแก้ไข']];
+  Object.entries(etC).sort((a,b)=>b[1]-a[1]).forEach(([t,n])=>s4.push([t,n,erRecs.length?((n/erRecs.length)*100).toFixed(1)+'%':'-',getProbFix(t)]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s4),'วิเคราะห์ความผิดพลาด');
+
+  // Sheet 5: คืนข้อมูลแพทย์
+  const errDocs=[...new Set(erRecs.map(r=>r.doctor))];
+  const s5=[['รายการคำวินิจฉัยที่ผิดพลาด (สำหรับคืนข้อมูลแพทย์)'],
+    [`${mLabel} | ${erRecs.length.toLocaleString()} รายการ | ${errDocs.length} แพทย์`],
+    ['ลำดับ','วันที่ (vstdate)','เดือน','แผนก','HN','แพทย์/ผู้บันทึก','คะแนน','ประเภทข้อผิดพลาด','คำวินิจฉัยที่บันทึก','คำย่อที่พบ','ความหมายคำย่อ','แนวทางที่ถูกต้อง']];
+  const sL={0:'0-ผิดหลักเกณฑ์',1:'1-ไม่ครบโรค',2:'2-ขาดรายละเอียด',3:'3-คำย่อ/อ่านไม่ออก'};
+  [...erRecs].sort((a,b)=>a.doctor.localeCompare(b.doctor,'th')).forEach((r,i)=>{
+    const abM=(r.abbrevs||[]).map(a=>a+'='+(ABDICT[a]||'?').split('(')[0].trim()).join('; ');
+    s5.push([i+1,r.vstdate,thLbl(recMonth(r)),r.dept||'',r.hn,r.doctor,sL[r.score]||r.score,r.errType,r.diag,r.abbrevs?.join(', ')||'',abM,r.fix]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s5),'คืนข้อมูลแพทย์');
+
+  // Sheet 6: พจนานุกรมคำย่อ
+  const usage={};erRecs.forEach(r=>(r.abbrevs||[]).forEach(a=>{if(!DIRECTION_SET.has(a))usage[a]=(usage[a]||0)+1;}));
+  const abAll={...Object.fromEntries(Object.entries(ABDICT).map(([k,v])=>[k,{meaning:v,count:usage[k]||0}])),...Object.fromEntries(Object.keys(usage).filter(a=>!ABDICT[a]).map(a=>[a,{meaning:'ไม่มีในพจนานุกรม',count:usage[a]}]))};
+  const abItems=Object.entries(abAll).filter(([,v])=>v.count>0).sort((a,b)=>b[1].count-a[1].count);
+  const s6=[['พจนานุกรมคำย่อทางการแพทย์ (ไม่รวม RT/LT/R/O)'],
+    [`พบคำย่อ ${abItems.length} ประเภท | ใช้ ${abItems.reduce((s,[,v])=>s+v.count,0)} ครั้ง`],
+    ['ลำดับ','คำย่อ','ความหมายเต็ม','จำนวนครั้งที่พบ','แนวทาง']];
+  abItems.forEach(([abbr,d],i)=>s6.push([i+1,abbr,d.meaning,d.count,'เขียนเป็น: '+d.meaning.split('(')[0].trim()]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s6),'พจนานุกรมคำย่อ');
+
+  // Sheet 7: สรุปรายแพทย์
+  const eb={};erRecs.forEach(r=>{if(!eb[r.doctor])eb[r.doctor]={name:r.doctor,code:r.code||'',total:0,counts:[0,0,0,0],abbrevAll:[],errTypes:[]};eb[r.doctor].total++;eb[r.doctor].counts[r.score]++;eb[r.doctor].abbrevAll.push(...(r.abbrevs||[]));eb[r.doctor].errTypes.push(r.errType);});
+  const s7=[['สรุปข้อผิดพลาดรายแพทย์ — สำหรับคืนข้อมูลเพื่อพัฒนาคุณภาพ'],
+    [`แพทย์ ${Object.keys(eb).length} ท่าน | รวม ${erRecs.length.toLocaleString()} รายการ`],
+    ['ลำดับ','รหัสแพทย์','แพทย์/ผู้บันทึก','จำนวนผิดพลาด','คะแนน 0','คะแนน 1','คะแนน 2','คะแนน 3','ข้อผิดพลาดหลัก','คำย่อที่ใช้บ่อย']];
+  Object.values(eb).sort((a,b)=>b.total-a.total).forEach((d,i)=>{
+    const topE=topN(d.errTypes,1)[0]?.[0]||'-';const topAb=topN(d.abbrevAll,5).map(([a,n])=>`${a}(${n})`).join(', ');
+    s7.push([i+1,d.code,d.name,d.total,d.counts[0],d.counts[1],d.counts[2],d.counts[3],topE,topAb]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s7),'สรุปรายแพทย์ (คืนข้อมูล)');
+
+  // Sheet 8: สรุปรายแผนก (NEW)
+  const depM=buildDeptMap(allRecs);
+  const s8=[['สรุปคุณภาพการบันทึกคำวินิจฉัยโรครายแผนก'],
+    [`${mLabel}`],
+    ['ลำดับ','แผนก','Visit ทั้งหมด','คะแนน 0','คะแนน 1','คะแนน 2','คะแนน 3','คะแนน 4','คะแนนรวม','คะแนนเต็ม','ร้อยละ','สรุปคุณภาพ']];
+  Object.values(depM).sort((a,b)=>b.pct-a.pct).forEach((d,i)=>s8.push([i+1,d.name,d.total,d.counts[0],d.counts[1],d.counts[2],d.counts[3],d.counts[4],d.ss,d.sm,d.pct+'%',qlblTxt(d.pct)]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s8),'สรุปรายแผนก');
+
+  const fn=`Audit_diag_${mLabel.replace(/\s/g,'_')}_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb,fn);toast('⬇ Export สำเร็จ — '+fn);
+}
+
+function exportErrOnly(){
+  const ms=Object.keys(store.months);if(!ms.length){toast('⚠️ ไม่มีข้อมูล');return;}
+  const mf=document.getElementById('ef_m')?.value||'';
+  const deptF=document.getElementById('ef_dept')?.value||'';
+  let recs=getAllRecs('').filter(r=>r.score!==null&&r.score<4);
+  if(mf)recs=recs.filter(r=>recMonth(r)===mf);
+  if(deptF)recs=recs.filter(r=>r.dept===deptF);
+  const sf=document.getElementById('ef_sc')?.value;if(sf!=='')recs=recs.filter(r=>r.score===parseInt(sf));
+  const df=document.getElementById('ef_doc')?.value;if(df)recs=recs.filter(r=>r.doctor===df);
+  const fr=document.getElementById('ef_fr')?.value||'';if(fr)recs=recs.filter(r=>r.vstdate>=fr);
+  const to=document.getElementById('ef_to')?.value||'';if(to)recs=recs.filter(r=>r.vstdate<=to);
+  const rows=[['วันที่ (vstdate)','เดือน','แผนก','HN','แพทย์','คะแนน','ประเภทผิดพลาด','คำวินิจฉัย','คำย่อ','แนวทางแก้ไข']];
+  recs.forEach(r=>rows.push([r.vstdate,thLbl(recMonth(r)),r.dept||'',r.hn,r.doctor,r.score,r.errType,r.diag,r.abbrevs?.join(', ')||'',r.fix]));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'รายการผิดพลาด');
+  XLSX.writeFile(wb,`errors_${new Date().toISOString().slice(0,10)}.xlsx`);toast('⬇ Export สำเร็จ');
+}
+
+function exportDoctors(){
+  const mf=document.getElementById('df_m')?.value||'';
+  const deptF=document.getElementById('df_dept')?.value||'';
+  let recs=getAllRecs('');if(mf)recs=recs.filter(r=>recMonth(r)===mf);if(deptF)recs=recs.filter(r=>r.dept===deptF);
+  const dm=buildDocMap(recs);
+  const rows=[['ลำดับ','รหัสแพทย์','แพทย์','Visit','คะแนน 0','คะแนน 1','คะแนน 2','คะแนน 3','คะแนน 4','คะแนนรวม','คะแนนเต็ม','ร้อยละ','สรุป']];
+  Object.values(dm).sort((a,b)=>b.pct-a.pct).forEach((d,i)=>rows.push([i+1,d.code,d.name,d.total,d.counts[0],d.counts[1],d.counts[2],d.counts[3],d.counts[4],d.ss,d.sm,d.pct+'%',qlblTxt(d.pct)]));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'สรุปรายแพทย์');
+  XLSX.writeFile(wb,`doctors_${new Date().toISOString().slice(0,10)}.xlsx`);toast('⬇ Export รายแพทย์สำเร็จ');
+}
+
+function exportDepts(){
+  const mf=document.getElementById('dep_m')?.value||'';
+  let recs=getAllRecs('');if(mf)recs=recs.filter(r=>recMonth(r)===mf);
+  const dm=buildDeptMap(recs);
+  const rows=[['ลำดับ','แผนก','Visit','คะแนน 0','คะแนน 1','คะแนน 2','คะแนน 3','คะแนน 4','คะแนนรวม','คะแนนเต็ม','ร้อยละ','สรุปคุณภาพ']];
+  Object.values(dm).sort((a,b)=>b.pct-a.pct).forEach((d,i)=>rows.push([i+1,d.name,d.total,d.counts[0],d.counts[1],d.counts[2],d.counts[3],d.counts[4],d.ss,d.sm,d.pct+'%',qlblTxt(d.pct)]));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'สรุปรายแผนก');
+  XLSX.writeFile(wb,`depts_${new Date().toISOString().slice(0,10)}.xlsx`);toast('⬇ Export รายแผนกสำเร็จ');
+}
+
+// ═══════════════════
+//  UTILS
+// ═══════════════════
+function toast(msg,dur=3500){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display='none',dur);}
+function setLbar(on){const lb=document.getElementById('lbar');lb.className='lbar '+(on?'active':'done');if(!on)setTimeout(()=>lb.className='lbar',400);}
+
+
+// ═══════════════════════════════════════════════════════════
+//  FEATURE 1: MANUAL SCORING ✏️
+// ═══════════════════════════════════════════════════════════
+let scoringPage=1;
+const SC_PER_PAGE=30;
+const pendingChanges={};
+
+function initScoringMS(){
+  if(!Object.keys(store.months).length)return;
+  const ms=Object.keys(store.months).sort().reverse();
+  initMS('msd_scM',ms.map(m=>({value:m,label:store.months[m].label||thLbl(m)})),'📅 เดือน',()=>{scoringPage=1;renderScoring();});
+  initMS('msd_scDept',getAllDepts().map(d=>({value:d,label:d})),'🏥 แผนก',()=>{scoringPage=1;renderScoring();});
+  initMS('msd_scDoc',getAllDoctors().map(d=>({value:d,label:d})),'👨‍⚕️ แพทย์',()=>{scoringPage=1;renderScoring();});
+  loadBulkRules();
+}
+
+function renderScoring(){
+  if(!Object.keys(store.months).length){document.getElementById('scoringTbody').innerHTML='<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--t3);">ยังไม่มีข้อมูล กรุณานำเข้าไฟล์ก่อน</td></tr>';return;}
+  const ms=getMSVals('msd_scM'),depts=getMSVals('msd_scDept'),docs=getMSVals('msd_scDoc');
+  const sf=document.getElementById('sc_scoreF')?.value||'';
+  const q=(document.getElementById('sc_q')?.value||'').toLowerCase();
+  let recs=getAllRecs('');
+  if(ms.length)recs=recs.filter(r=>ms.includes(recMonth(r)));
+  if(depts.length)recs=recs.filter(r=>depts.includes(r.dept));
+  if(docs.length)recs=recs.filter(r=>docs.includes(r.doctor));
+  if(sf==='changed')recs=recs.filter(r=>{const k=makeVK(r);return pendingChanges[k]||r.scoreManual;});
+  else if(sf!=='')recs=recs.filter(r=>{const k=makeVK(r);return(pendingChanges[k]?.score??r.score)===parseInt(sf);});
+  if(q)recs=recs.filter(r=>(r.diag||'').toLowerCase().includes(q)||(r.doctor||'').toLowerCase().includes(q)||(r.dept||'').toLowerCase().includes(q));
+
+  updateScChangeCnt();
+  document.getElementById('scRecCnt').textContent=recs.length.toLocaleString()+' รายการ';
+
+  const tp=Math.ceil(recs.length/SC_PER_PAGE);if(scoringPage>tp)scoringPage=1;
+  const pr=recs.slice((scoringPage-1)*SC_PER_PAGE,scoringPage*SC_PER_PAGE);
+
+  // ── ใช้ data-vk แทน inline onchange เพื่อรองรับอักขระพิเศษ/ภาษาไทย ──
+  const tbody=document.getElementById('scoringTbody');
+  tbody.innerHTML=pr.map((r,i)=>{
+    const vk=makeVK(r);
+    const eff=pendingChanges[vk]?.score??r.score;
+    const orig=r.scoreOrig??r.score;
+    const changed=pendingChanges[vk]!==undefined;
+    const note=pendingChanges[vk]?.note||r.scoreNote||'';
+    const rowClass=changed?'score-changed':r.scoreManual?'score-changed':'';
+    return`<tr class="${rowClass}">
+      <td style="color:var(--t3);font-size:11px;">${(scoringPage-1)*SC_PER_PAGE+i+1}</td>
+      <td style="font-size:11px;white-space:nowrap;">${fmtThai(r.vstdate)}</td>
+      <td><span class="dept-chip">${r.dept||'-'}</span></td>
+      <td style="font-size:11px;">${r.hn}</td>
+      <td style="font-size:12px;max-width:120px;">${esc(r.doctor)}</td>
+      <td class="dtxt">${esc(r.diag)||'<i style="color:var(--t3)">ไม่มีคำวินิจฉัย</i>'}</td>
+      <td><span class="sb sb${orig}">${orig}</span>${r.scoreManual?'<span class="auto-badge-sc">แก้แล้ว</span>':''}</td>
+      <td>
+        <select class="score-sel sc-score-sel ${changed?'changed':''}" data-vk="${encodeURIComponent(vk)}">
+          <option value="" ${eff===null?'selected':''}>--</option>
+          ${[0,1,2,3,4].map(v=>`<option value="${v}" ${eff===v?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </td>
+      <td><input class="score-note sc-note-inp" type="text" placeholder="หมายเหตุ..." value="${esc(note)}" data-vk="${encodeURIComponent(vk)}"></td>
+    </tr>`;
+  }).join('');
+
+  // ── Event delegation บน tbody ── ไม่มีปัญหา escape อักขระพิเศษ
+  tbody.querySelectorAll('.sc-score-sel').forEach(sel=>{
+    sel.addEventListener('change',function(){
+      const vk=decodeURIComponent(this.dataset.vk);
+      if(!pendingChanges[vk])pendingChanges[vk]={};
+      pendingChanges[vk].score=this.value===''?null:parseInt(this.value);
+      // เปลี่ยนสีแถวทันทีโดยไม่ re-render ทั้งตาราง
+      const row=this.closest('tr');
+      if(row){row.classList.add('score-changed');this.classList.add('changed');}
+      updateScChangeCnt();
+    });
+  });
+  tbody.querySelectorAll('.sc-note-inp').forEach(inp=>{
+    inp.addEventListener('change',function(){
+      const vk=decodeURIComponent(this.dataset.vk);
+      if(!pendingChanges[vk])pendingChanges[vk]={};
+      pendingChanges[vk].note=this.value;
+    });
+  });
+
+  // Pagination
+  const pg=document.getElementById('scoringPag');
+  if(tp<=1){pg.innerHTML='';} else {
+    let h=`<button class="pb" onclick="gSCP(${Math.max(1,scoringPage-1)})">‹</button>`;
+    for(let p=1;p<=tp;p++){if(p===1||p===tp||Math.abs(p-scoringPage)<=2)h+=`<button class="pb ${p===scoringPage?'active':''}" onclick="gSCP(${p})">${p}</button>`;else if(Math.abs(p-scoringPage)===3)h+=`<span style="padding:0 3px;color:var(--t3)">…</span>`;}
+    h+=`<button class="pb" onclick="gSCP(${Math.min(tp,scoringPage+1)})">›</button><span class="pi">หน้า ${scoringPage}/${tp}</span>`;
+    pg.innerHTML=h;
+  }
+
+  // Change log
+  const manRecs=getAllRecs('').filter(r=>r.scoreManual);
+  const logCard=document.getElementById('changeLogCard');
+  if(manRecs.length){
+    logCard.style.display='block';
+    document.getElementById('changeLogCnt').textContent=manRecs.length+' รายการ';
+    document.getElementById('changeLogList').innerHTML=manRecs.slice(0,15).map(r=>`
+      <div class="change-log-item">
+        <span class="sb sb${r.score}">คะแนน ${r.score}</span>
+        <span class="auto-badge-sc">Auto: ${r.scoreOrig??'-'}</span>
+        <span style="margin-left:8px;font-size:12px;">${esc(r.doctor)} · ${esc((r.diag||'(ไม่มี)').slice(0,50))}</span>
+        ${r.scoreNote?`<span style="color:var(--t3);font-size:11px;margin-left:5px;">💬 ${esc(r.scoreNote)}</span>`:''}
+        <span style="float:right;font-size:10px;color:var(--t3);">${r.scoredAt||''}</span>
+      </div>`).join('');
+  } else { logCard.style.display='none'; }
+}
+
+// makeVK: สร้าง key ให้ stable ไม่มี collision
+function makeVK(r){return r.vn&&r.vn.trim()?r.vn.trim():(r.hn||'')+'_'+(r.vstdate||'')+'_'+(r.doctor||'');}
+
+function updateScChangeCnt(){
+  const pendCnt=Object.keys(pendingChanges).length;
+  const manCnt=getAllRecs('').filter(r=>r.scoreManual).length;
+  document.getElementById('scChangeCnt').textContent=
+    pendCnt>0?`⚠️ ยังไม่บันทึก ${pendCnt} รายการ`:
+    manCnt>0?`✅ แก้ไขแล้ว ${manCnt} รายการ`:'';
+}
+
+function gSCP(p){scoringPage=p;renderScoring();}
+// markChange/markNote ยังคงไว้ (เรียกจาก event listener แล้ว ไม่ต้องเรียก renderScoring อีก)
+function markChange(k,v){if(!pendingChanges[k])pendingChanges[k]={};pendingChanges[k].score=v===''?null:parseInt(v);updateScChangeCnt();}
+function markNote(k,note){if(!pendingChanges[k])pendingChanges[k]={};pendingChanges[k].note=note;}
+// ═══════════════════════════════════════════════════════════
+//  BULK RULE OVERRIDE ⚡
+// ═══════════════════════════════════════════════════════════
+let bulkRules = []; // [{keyword, from, to, note, createdAt}]
+const BULK_RULES_KEY = 'diag_bkh_bulkrules';
+
+function loadBulkRules(){
+  try{bulkRules=JSON.parse(localStorage.getItem(BULK_RULES_KEY)||'[]');}catch(e){bulkRules=[];}
+  renderSavedRules();
+}
+function saveBulkRules(){localStorage.setItem(BULK_RULES_KEY,JSON.stringify(bulkRules));}
+
+function toggleBulkPanel(){
+  const body=document.getElementById('bulkPanelBody');
+  const lbl=document.getElementById('bulkToggleLbl');
+  if(!body)return;
+  const hidden=body.style.display==='none';
+  body.style.display=hidden?'':'none';
+  lbl.textContent=hidden?'▲ ย่อ':'▼ ขยาย';
+}
+
+function matchBulkRule(r, keyword, fromScore){
+  const kw=(keyword||'').trim().toLowerCase();
+  const diag=(r.diag||'').toLowerCase();
+  // match keyword — ถ้าว่างให้ match ทั้งหมด
+  const kwMatch = !kw || diag.includes(kw) ||
+    // also match word-boundary for short abbreviations like "DM"
+    (kw.length<=4 && new RegExp('\\b'+kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(r.diag||''));
+  // match fromScore — ใช้ scoreOrig (auto) ก่อน, fallback score
+  const autoScore = r.scoreOrig !== undefined ? r.scoreOrig : r.score;
+  const fromMatch = fromScore==='' || fromScore===null || fromScore===undefined
+    ? true : autoScore === parseInt(fromScore);
+  return kwMatch && fromMatch;
+}
+
+function getBulkMatches(keyword, fromScore){
+  return getAllRecs('').filter(r => matchBulkRule(r, keyword, fromScore));
+}
+
+function previewBulk(){
+  const kw=document.getElementById('bulk_keyword')?.value||'';
+  const from=document.getElementById('bulk_from')?.value||'';
+  const to=document.getElementById('bulk_to')?.value||'';
+  const box=document.getElementById('bulkPreview');
+  if(!box)return;
+  if(!kw.trim() && from===''){
+    box.innerHTML='<span class="none">พิมพ์คำค้นหรือเลือกคะแนน Auto เพื่อดูตัวอย่าง</span>';return;
+  }
+  const matches=getBulkMatches(kw, from);
+  if(!matches.length){
+    box.innerHTML='<span class="none">ไม่พบรายการที่ตรงเงื่อนไข</span>';return;
+  }
+  const toLabel=to!==''?`→ <strong style="color:var(--success);">คะแนน ${to}</strong>`:'<span style="color:var(--warn);">(ยังไม่ได้เลือกคะแนนใหม่)</span>';
+  const examples=matches.slice(0,5).map(r=>`<span style="color:var(--t2);">"${esc((r.diag||'').slice(0,50))}"</span>`).join(', ');
+  box.innerHTML=`พบ <span class="cnt">${matches.length.toLocaleString()}</span> รายการที่ตรงเงื่อนไข ${toLabel}
+    <div style="margin-top:6px;font-size:11px;color:var(--t3);">ตัวอย่าง: ${examples}${matches.length>5?`... และอีก ${matches.length-5} รายการ`:''}</div>`;
+}
+
+function applyBulkRule(saveRule){
+  const kw=(document.getElementById('bulk_keyword')?.value||'').trim();
+  const from=document.getElementById('bulk_from')?.value||'';
+  const to=document.getElementById('bulk_to')?.value||'';
+  const note=(document.getElementById('bulk_note')?.value||'').trim();
+
+  if(!kw && from===''){toast('⚠️ กรุณาระบุคำค้นหรือเลือกคะแนน Auto อย่างน้อยหนึ่งอย่าง');return;}
+  if(to===''){toast('⚠️ กรุณาเลือกคะแนนใหม่ที่ต้องการ');return;}
+  if(from!=='' && parseInt(from)===parseInt(to)){toast('⚠️ คะแนนเดิมและใหม่เหมือนกัน ไม่จำเป็นต้องแก้ไข');return;}
+
+  const matches=getBulkMatches(kw, from);
+  if(!matches.length){toast('ℹ️ ไม่พบรายการที่ตรงเงื่อนไข');return;}
+
+  if(!confirm(`จะแก้ไขคะแนนเป็น "${to}" ให้กับ ${matches.length.toLocaleString()} รายการ\nที่มีคำว่า "${kw||'(ทั้งหมด)'}" และ Auto Score = "${from!==''?from:'ทุกคะแนน'}"\n\nดำเนินการต่อ?`))return;
+
+  const now=new Date().toLocaleString('th-TH');
+  const ruleNote=note||(kw?`Bulk: ${kw} → คะแนน ${to}`:`Bulk override → คะแนน ${to}`);
+  let applied=0;
+
+  // Apply to store directly (committed immediately, no pendingChanges)
+  Object.values(store.months).forEach(m=>m.records.forEach(r=>{
+    if(matchBulkRule(r, kw, from)){
+      if(r.scoreOrig===undefined)r.scoreOrig=r.score;
+      r.score=parseInt(to);
+      r.scoreManual=true;
+      r.scoredAt=now;
+      r.scoreNote=ruleNote;
+      if(r.score<4){r.errType=classify(r.diag,r.score);r.abbrevs=findAbbrevs(r.diag);r.fix=suggest(r.diag,r.score);}
+      else{r.errType='';r.abbrevs=[];r.fix='';}
+      applied++;
+    }
+  }));
+
+  if(saveRule){
+    bulkRules.push({keyword:kw,from,to,note:ruleNote,createdAt:now,count:applied});
+    saveBulkRules();
+    renderSavedRules();
+  }
+
+  saveStore();
+  // Clear form
+  document.getElementById('bulk_keyword').value='';
+  document.getElementById('bulk_from').value='';
+  document.getElementById('bulk_to').value='';
+  document.getElementById('bulk_note').value='';
+  document.getElementById('bulkPreview').innerHTML='<span class="none">พิมพ์คำค้นและเลือกคะแนนเพื่อดูตัวอย่าง</span>';
+
+  renderScoring();
+  // Refresh all related pages
+  refreshAllPages();
+  toast(`✅ แก้ไขคะแนน ${applied.toLocaleString()} รายการเรียบร้อยแล้ว (บันทึกถาวร)`);
+}
+
+function renderSavedRules(){
+  const list=document.getElementById('savedRulesList');
+  const cnt=document.getElementById('savedRulesCnt');
+  const acts=document.getElementById('savedRulesActions');
+  if(!list)return;
+  if(cnt)cnt.textContent=bulkRules.length?bulkRules.length+' กฎ':'';
+  if(acts)acts.style.display=bulkRules.length?'flex':'none';
+  list.innerHTML=bulkRules.map((r,i)=>`
+    <span class="bulk-rule-chip">
+      ${r.keyword?`🔍 "${r.keyword}" `:''} ${r.from!==''?`Auto ${r.from} `:''}→ คะแนน ${r.to}
+      ${r.count?`<span style="color:var(--t3);font-size:10px;">(${r.count} รายการ)</span>`:''}
+      <span class="del" onclick="deleteBulkRule(${i})" title="ลบกฎนี้">✕</span>
+    </span>`).join('');
+}
+
+function deleteBulkRule(i){
+  bulkRules.splice(i,1);saveBulkRules();renderSavedRules();toast('🗑 ลบกฎแล้ว');
+}
+function clearAllRules(){
+  if(!confirm('ลบกฎทั้งหมด?'))return;
+  bulkRules=[];saveBulkRules();renderSavedRules();toast('🗑 ลบกฎทั้งหมดแล้ว');
+}
+function applyAllRules(){
+  if(!bulkRules.length){toast('ℹ️ ไม่มีกฎที่บันทึกไว้');return;}
+  if(!confirm(`นำ ${bulkRules.length} กฎไปใช้กับข้อมูลทั้งหมด?`))return;
+  const now=new Date().toLocaleString('th-TH');
+  let total=0;
+  bulkRules.forEach(rule=>{
+    let c=0;
+    Object.values(store.months).forEach(m=>m.records.forEach(r=>{
+      if(matchBulkRule(r,rule.keyword,rule.from)){
+        if(r.scoreOrig===undefined)r.scoreOrig=r.score;
+        r.score=parseInt(rule.to);r.scoreManual=true;r.scoredAt=now;r.scoreNote=rule.note||'';
+        if(r.score<4){r.errType=classify(r.diag,r.score);r.abbrevs=findAbbrevs(r.diag);r.fix=suggest(r.diag,r.score);}
+        else{r.errType='';r.abbrevs=[];r.fix='';}
+        c++;
+      }
+    }));
+    rule.count=c;total+=c;
+  });
+  saveBulkRules();saveStore();renderScoring();refreshAllPages();
+  toast(`✅ นำ ${bulkRules.length} กฎไปใช้แล้ว — แก้ไข ${total.toLocaleString()} รายการ`);
+}
+
+// Refresh all pages that show scores so data stays in sync
+function refreshAllPages(){
+  const cur=document.querySelector('.page.active')?.id;
+  // Always refresh dashboard and any visible page
+  if(document.getElementById('page-dash')?.classList.contains('active'))renderDash();
+  if(document.getElementById('page-errors')?.classList.contains('active'))renderErrors();
+  if(document.getElementById('page-doctors')?.classList.contains('active'))renderDoctors();
+  if(document.getElementById('page-depts')?.classList.contains('active'))renderDepts();
+  if(document.getElementById('page-trend')?.classList.contains('active'))renderTrend();
+  if(document.getElementById('page-problems')?.classList.contains('active'))renderProblems();
+  if(document.getElementById('page-months')?.classList.contains('active'))renderMonths();
+  if(document.getElementById('page-pdx')?.classList.contains('active'))renderPDX();
+  updateScChangeCnt();
+}
+
+
+function saveManualScores(){
+  const cnt=Object.keys(pendingChanges).length;
+  if(!cnt){toast('ℹ️ ไม่มีการแก้ไขที่รอบันทึก');return;}
+  const now=new Date().toLocaleString('th-TH');
+  Object.values(store.months).forEach(m=>m.records.forEach(r=>{
+    const vk=makeVK(r);
+    if(pendingChanges[vk]){
+      const ch=pendingChanges[vk];
+      if(r.scoreOrig===undefined)r.scoreOrig=r.score;
+      if(ch.score!==null&&ch.score!==undefined){
+        r.score=ch.score;r.scoreManual=true;r.scoredAt=now;r.scoreNote=ch.note||'';
+        if(r.score<4){r.errType=classify(r.diag,r.score);r.abbrevs=findAbbrevs(r.diag);r.fix=suggest(r.diag,r.score);}
+        else{r.errType='';r.abbrevs=[];r.fix='';}
+      }
+      delete pendingChanges[vk];
+    }
+  }));
+  saveStore();renderScoring();refreshAllPages();
+  toast(`✅ บันทึกการแก้ไข ${cnt} รายการแล้ว`);
+}
+function resetAllToAuto(){
+  if(!confirm('รีเซ็ตคะแนนทั้งหมดกลับเป็น Auto-score?'))return;
+  Object.values(store.months).forEach(m=>m.records.forEach(r=>{if(r.scoreManual&&r.scoreOrig!==undefined){r.score=r.scoreOrig;r.scoreManual=false;delete r.scoredAt;delete r.scoreNote;if(r.score<4){r.errType=classify(r.diag,r.score);r.abbrevs=findAbbrevs(r.diag);r.fix=suggest(r.diag,r.score);}else{r.errType='';r.abbrevs=[];r.fix='';}}}) );
+  Object.keys(pendingChanges).forEach(k=>delete pendingChanges[k]);
+  saveStore();renderScoring();refreshAllPages();toast('🔄 รีเซ็ตเป็น Auto-score ทั้งหมดแล้ว');
+}
+function exportScoringSheet(){
+  const rows=[['วันที่','เดือน','แผนก','HN','VN','แพทย์','คำวินิจฉัย','Auto Score','คะแนนใช้จริง','แก้โดย','แก้เมื่อ','หมายเหตุ']];
+  getAllRecs('').forEach(r=>rows.push([r.vstdate,thLbl(recMonth(r)),r.dept||'',r.hn,r.vn||'',r.doctor,r.diag||'',r.scoreOrig??r.score,r.score,r.scoreManual?'Manual':'Auto',r.scoredAt||'',r.scoreNote||'']));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Scoring');
+  XLSX.writeFile(wb,'scoring_'+new Date().toISOString().slice(0,10)+'.xlsx');toast('⬇ Export สำเร็จ');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  FEATURE 3: DOCTOR FEEDBACK PDF 📄
+// ═══════════════════════════════════════════════════════════
+function initFeedback(){
+  const fd=document.getElementById('fbDoc');
+  if(fd){fd.innerHTML='<option value="">-- เลือกแพทย์/ผู้บันทึก --</option>';getAllDoctors().forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;fd.appendChild(o);});}
+  const fm=document.getElementById('fbMonth');
+  if(fm){fm.innerHTML='<option value="">ทุกเดือน</option>';Object.keys(store.months).sort().reverse().forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=store.months[m].label||thLbl(m);fm.appendChild(o);});}
+}
+function renderFeedback(){
+  const dn=document.getElementById('fbDoc')?.value||'';
+  const mf=document.getElementById('fbMonth')?.value||'';
+  const prev=document.getElementById('fbPreview');
+  if(!dn){prev.innerHTML='<div class="empty"><div class="ei">📄</div><h3>เลือกแพทย์เพื่อดูตัวอย่างรายงาน</h3></div>';document.getElementById('printArea').innerHTML='';return;}
+  let recs=getAllRecs('').filter(r=>r.doctor===dn);
+  if(mf)recs=recs.filter(r=>recMonth(r)===mf);
+  const erR=recs.filter(r=>r.score<4);
+  const dm=buildDocMap(recs);const d=dm[dn]||{counts:[0,0,0,0,0],errors:0,ss:0,sm:0,pct:0,total:0};
+  const ml=mf?(store.months[mf]?.label||thLbl(mf)||mf):'ทุกเดือน';
+  const etC={};erR.forEach(r=>etC[r.errType]=(etC[r.errType]||0)+1);
+  const topEL=Object.entries(etC).sort((a,b)=>b[1]-a[1]);
+  const today=new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+  const qc=d.pct>=80?'#27AE60':d.pct>=60?'#E67E22':'#C0392B';
+  const sColors=['#FFEBEE','#FFF3E0','#E3F2FD','#E8F5E9','#EDE7F6'];
+  const sText=['#B71C1C','#BF360C','#0D47A1','#1B5E20','#4A148C'];
+  const html='<div style="font-family:Sarabun,sans-serif;font-size:13px;line-height:1.7;">'+
+    '<div style="border-bottom:2px solid #0A2647;padding-bottom:8px;margin-bottom:12px;">'+
+      '<div style="font-size:16px;font-weight:700;color:#0A2647;">รายงานผลการตรวจสอบคุณภาพการบันทึกคำวินิจฉัยโรค</div>'+
+      '<div style="color:#555;">ข้อมูลผู้ป่วยนอก · '+ml+' · โรงพยาบาลบึงกาฬ · วันที่จัดทำ: '+today+'</div>'+
+    '</div>'+
+    '<div style="background:#E3F2FD;border-left:4px solid #0A2647;padding:10px 14px;border-radius:0 8px 8px 0;margin-bottom:12px;">'+
+      '<div style="font-size:15px;font-weight:700;color:#0A2647;">👨‍⚕️ '+dn+'</div></div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">'+
+      [['Visit','#555',d.total],['ข้อผิดพลาด','#C0392B',d.errors],['คะแนนรวม','#555',d.ss],['คะแนนเต็ม','#555',d.sm],['ร้อยละ',qc,d.pct+'%']].map(([l,c,v])=>
+        '<div style="border:1px solid #ddd;border-top:3px solid '+c+';border-radius:7px;padding:8px 14px;text-align:center;min-width:80px;"><div style="font-size:20px;font-weight:700;color:'+c+';">'+v+'</div><div style="font-size:11px;color:#666;">'+l+'</div></div>').join('')+
+    '</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">'+[0,1,2,3,4].map(s=>'<span style="background:'+sColors[s]+';color:'+sText[s]+';padding:3px 10px;border-radius:10px;font-size:12px;font-weight:600;">คะแนน '+s+': '+d.counts[s]+'</span>').join('')+'</div>'+
+    (topEL.length?'<div style="margin-bottom:12px;"><div style="font-weight:700;color:#0A2647;margin-bottom:6px;">⚠️ ประเภทข้อผิดพลาดที่พบ</div>'+
+      '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#144272;color:#fff;">'+
+      '<th style="padding:6px 10px;text-align:left;">ประเภท</th><th style="padding:6px 10px;">จำนวน</th><th style="padding:6px 10px;">%</th><th style="padding:6px 10px;text-align:left;">แนวทางแก้ไข</th></tr></thead>'+
+      '<tbody>'+topEL.map(([t,n],i)=>'<tr style="background:'+(i%2?'#f9f9f9':'#fff')+'"><td style="padding:5px 10px;color:#C0392B;">'+t+'</td><td style="padding:5px 10px;text-align:center;font-weight:700;">'+n+'</td><td style="padding:5px 10px;text-align:center;">'+(d.errors?((n/d.errors)*100).toFixed(1):0)+'%</td><td style="padding:5px 10px;color:#154360;font-size:11px;">'+getProbFix(t)+'</td></tr>').join('')+
+      '</tbody></table></div>':'')+(erR.length?
+    '<div><div style="font-weight:700;color:#0A2647;margin-bottom:6px;">📋 รายการคำวินิจฉัยที่ต้องแก้ไข ('+erR.length+' รายการ)</div>'+
+      '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#144272;color:#fff;">'+
+      '<th style="padding:6px;">#</th><th style="padding:6px;text-align:left;">วันที่</th><th style="padding:6px;">HN</th><th style="padding:6px;">คะแนน</th><th style="padding:6px;text-align:left;">คำวินิจฉัยที่บันทึก</th><th style="padding:6px;text-align:left;">แนวทางที่ถูกต้อง</th></tr></thead>'+
+      '<tbody>'+erR.slice(0,30).map((r,i)=>'<tr style="background:'+(i%2?'#f9f9f9':'#fff')+';border-bottom:1px solid #eee;">'+
+        '<td style="padding:4px 6px;color:#888;">'+(i+1)+'</td><td style="padding:4px 6px;white-space:nowrap;">'+fmtThai(r.vstdate)+'</td><td style="padding:4px 6px;">'+r.hn+'</td>'+
+        '<td style="padding:4px 6px;"><span style="background:'+sColors[r.score]+';color:'+sText[r.score]+';padding:2px 8px;border-radius:8px;font-size:11px;font-weight:600;">'+r.score+'</span></td>'+
+        '<td style="padding:4px 6px;max-width:180px;word-break:break-word;">'+esc(r.diag||'-')+'</td>'+
+        '<td style="padding:4px 6px;color:#154360;max-width:160px;word-break:break-word;">'+esc(r.fix||'-')+'</td></tr>').join('')+
+      (erR.length>30?'<tr><td colspan="6" style="padding:5px;color:#888;font-style:italic;">...และอีก '+(erR.length-30)+' รายการ</td></tr>':'')+
+      '</tbody></table></div>':'<div style="color:var(--t3);font-style:italic;">✅ ไม่พบข้อผิดพลาด</div>')+
+    '<div style="margin-top:16px;border-top:1px solid #ddd;padding-top:8px;font-size:11px;color:#888;display:flex;justify-content:space-between;">'+
+      '<span>พัฒนาโดย นางสาวนุธิดา จันดา · นักวิชาการสาธารณสุข (เวชสถิติ) · โรงพยาบาลบึงกาฬ</span><span>พิมพ์เมื่อ '+today+'</span></div>'+
+    '<div style="margin-top:20px;display:flex;justify-content:flex-end;" class="no-print"><div style="border-top:1px solid #333;width:220px;padding-top:4px;text-align:center;font-size:12px;">ลงชื่อผู้รับทราบ (.................................)<br>วันที่ ..../..../......</div></div></div>';
+  prev.innerHTML=html;
+  document.getElementById('printArea').innerHTML='<div class="print-page">'+html+'</div>';
+}
+function printFeedback(){if(!document.getElementById('fbDoc')?.value){toast('⚠️ กรุณาเลือกแพทย์ก่อน');return;}window.print();}
+
+// ═══════════════════════════════════════════════════════════
+//  FEATURE 7: PDX COMPLETENESS 🔍
+// ═══════════════════════════════════════════════════════════
+let pdxPage=1;const PDX_PER=50;
+function initPDXMS(){
+  const ms=Object.keys(store.months).sort().reverse();
+  initMS('msd_pdxM',ms.map(m=>({value:m,label:store.months[m].label||thLbl(m)})),'📅 เดือน',renderPDX);
+  const ds=document.getElementById('pdx_dept');
+  if(ds&&ds.options.length<=1)getAllDepts().forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;ds.appendChild(o);});
+}
+function checkPDXStatus(r){
+  const hasDiag=!!(r.diag&&r.diag.trim());
+  const hasPDX=!!(r.pdx&&!['undefined','null',''].includes(String(r.pdx).trim()));
+  const diagCnt=hasDiag?Math.max(1,(r.diag||'').split(/[,\n]+/).filter(p=>p.trim().length>2).length):0;
+  const dxCnt=['pdx','dx0','dx1','dx2','dx3','dx4','dx5'].filter(k=>r[k]&&!['undefined','null',''].includes(String(r[k]).trim())).length;
+  if(!hasDiag&&!hasPDX)return{st:'ok',msg:'NA',dxCnt,diagCnt};
+  if(hasDiag&&!hasPDX)return{st:'missing',msg:'มี diag แต่ไม่มีรหัส ICD (PDX)',dxCnt,diagCnt};
+  if(!hasDiag&&hasPDX)return{st:'warn',msg:'มีรหัส ICD แต่ไม่มี diag text',dxCnt,diagCnt};
+  if(diagCnt>dxCnt+1)return{st:'under',msg:'Under-coding: ~'+diagCnt+' โรคใน diag แต่มี '+dxCnt+' รหัส ICD',dxCnt,diagCnt};
+  return{st:'ok',msg:'สมบูรณ์ ✅',dxCnt,diagCnt};
+}
+function renderPDX(){
+  const ms=getMSVals('msd_pdxM');const sf=document.getElementById('pdx_status')?.value||'';const df=document.getElementById('pdx_dept')?.value||'';
+  let recs=getAllRecs('');
+  if(ms.length)recs=recs.filter(r=>ms.includes(recMonth(r)));
+  if(df)recs=recs.filter(r=>r.dept===df);
+  if(!recs.some(r=>r.pdx!==undefined)){
+    document.getElementById('pdxStatGrid').innerHTML='<div class="empty" style="grid-column:1/-1;"><div class="ei">ℹ️</div><h3>ไม่มีข้อมูล PDX</h3><p>ใช้ได้เฉพาะไฟล์ HOSxP SQL ที่มีคอลัมน์ pdx, dx0–dx5</p></div>';
+    document.getElementById('pdxTbody').innerHTML='';return;
+  }
+  const ws=recs.map(r=>({...r,ck:checkPDXStatus(r)}));
+  const missing=ws.filter(r=>r.ck.st==='missing'),under=ws.filter(r=>r.ck.st==='under'),
+    warn=ws.filter(r=>r.ck.st==='warn'),ok=ws.filter(r=>r.ck.st==='ok');
+  document.getElementById('pdxStatGrid').innerHTML=
+    '<div class="scard s0"><div class="slabel">❌ ไม่มี PDX</div><div class="sval">'+missing.length.toLocaleString()+'</div><div class="ssub">'+(recs.length?((missing.length/recs.length)*100).toFixed(1):0)+'%</div></div>'+
+    '<div class="scard s1"><div class="slabel">⚠️ Under-coding</div><div class="sval">'+under.length.toLocaleString()+'</div><div class="ssub">'+(recs.length?((under.length/recs.length)*100).toFixed(1):0)+'%</div></div>'+
+    '<div class="scard s2"><div class="slabel">⚠️ ICD ไม่มี diag</div><div class="sval">'+warn.length.toLocaleString()+'</div></div>'+
+    '<div class="scard s4"><div class="slabel">✅ สมบูรณ์</div><div class="sval">'+ok.length.toLocaleString()+'</div><div class="ssub">'+(recs.length?((ok.length/recs.length)*100).toFixed(1):0)+'%</div></div>';
+  let filtered=ws;if(sf==='missing')filtered=missing;else if(sf==='under')filtered=under;else if(sf==='ok')filtered=ok;
+  document.getElementById('pdxCnt').textContent=filtered.length.toLocaleString()+' รายการ';
+  const tp=Math.ceil(filtered.length/PDX_PER);if(pdxPage>tp)pdxPage=1;
+  const pr=filtered.slice((pdxPage-1)*PDX_PER,pdxPage*PDX_PER);
+  const RC={missing:'pdx-row-err',under:'pdx-row-warn',warn:'pdx-row-warn',ok:'pdx-row-ok'};
+  const TC={missing:'pdx-err',under:'pdx-warn',warn:'pdx-warn',ok:'pdx-ok'};
+  const TL={missing:'❌ ไม่มี PDX',under:'⚠️ Under',warn:'⚠️ ไม่มี diag',ok:'✅ สมบูรณ์'};
+  document.getElementById('pdxTbody').innerHTML=pr.map((r,i)=>{
+    const dxF=['dx0','dx1','dx2','dx3','dx4','dx5'].filter(k=>r[k]&&!['undefined','null',''].includes(String(r[k]).trim())).map(k=>String(r[k]).trim()).join(', ');
+    return '<tr class="'+(RC[r.ck.st]||'')+'"><td style="font-size:11px;color:var(--t3);">'+(pdxPage-1)*PDX_PER+i+1+'</td>'+
+      '<td style="font-size:11px;white-space:nowrap;">'+fmtThai(r.vstdate)+'</td>'+
+      '<td><span class="dept-chip">'+(r.dept||'-')+'</span></td>'+
+      '<td style="font-size:12px;max-width:110px;">'+r.doctor+'</td>'+
+      '<td class="dtxt">'+esc(r.diag||'(ว่าง)')+'</td>'+
+      '<td style="font-size:11px;font-family:monospace;color:var(--navy);">'+esc(r.pdx||'-')+'</td>'+
+      '<td style="font-size:10px;color:var(--t3);">'+(dxF||'-')+'</td>'+
+      '<td><span class="pdx-tag '+(TC[r.ck.st]||'')+'">'+(TL[r.ck.st]||'')+'</span></td>'+
+      '<td style="font-size:11px;">'+r.ck.msg+'</td></tr>';
+  }).join('');
+  const pg=document.getElementById('pdxPag');if(tp<=1){pg.innerHTML='';return;}
+  let h='<button class="pb" onclick="gPP('+Math.max(1,pdxPage-1)+')">&#8249;</button>';
+  for(let p=1;p<=tp;p++){if(p===1||p===tp||Math.abs(p-pdxPage)<=2)h+='<button class="pb '+(p===pdxPage?'active':'')+'" onclick="gPP('+p+')">'+p+'</button>';else if(Math.abs(p-pdxPage)===3)h+='<span>…</span>';}
+  h+='<button class="pb" onclick="gPP('+Math.min(tp,pdxPage+1)+')">&#8250;</button><span class="pi">หน้า '+pdxPage+'/'+tp+'</span>';pg.innerHTML=h;
+}
+function gPP(p){pdxPage=p;renderPDX();}
+function exportPDX(){
+  const rows=[['วันที่','แผนก','HN','แพทย์','diag_text','PDX','dx รอง','สถานะ','ปัญหา']];
+  getAllRecs('').forEach(r=>{const c=checkPDXStatus(r);const dx=['dx0','dx1','dx2','dx3','dx4','dx5'].filter(k=>r[k]&&!['undefined','null',''].includes(String(r[k]).trim())).map(k=>String(r[k]).trim()).join(', ');
+    rows.push([r.vstdate,r.dept||'',r.hn,r.doctor,r.diag||'',r.pdx||'',dx,{missing:'❌ ไม่มี PDX',under:'⚠️ Under-coding',warn:'⚠️ ไม่มี diag',ok:'✅ สมบูรณ์'}[c.st]||'',c.msg]);});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'PDX Completeness');
+  XLSX.writeFile(wb,'pdx_'+new Date().toISOString().slice(0,10)+'.xlsx');toast('⬇ Export PDX สำเร็จ');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  FEATURE 8: BACKUP / RESTORE 💾
+// ═══════════════════════════════════════════════════════════
+function renderBackupInfo(){
+  const ms=Object.keys(store.months);const el=document.getElementById('backupInfo');if(!el)return;
+  const tot=ms.reduce((s,m)=>s+store.months[m].records.length,0);
+  const man=Object.values(store.months).reduce((s,m)=>s+m.records.filter(r=>r.scoreManual).length,0);
+  const sz=JSON.stringify(store).length;
+  el.innerHTML=ms.length?
+    '<div class="sgrid">'+
+      '<div class="scard"><div class="slabel">เดือนที่เก็บ</div><div class="sval">'+ms.length+'</div></div>'+
+      '<div class="scard"><div class="slabel">รายการทั้งหมด</div><div class="sval">'+tot.toLocaleString()+'</div></div>'+
+      '<div class="scard s4"><div class="slabel">แก้คะแนนเอง</div><div class="sval">'+man.toLocaleString()+'</div></div>'+
+      '<div class="scard"><div class="slabel">ขนาดข้อมูล</div><div class="sval">'+(sz/1024).toFixed(0)+' KB</div></div></div>'+
+    '<div class="twrap" style="margin-top:10px;"><table>'+
+      '<thead><tr><th>เดือน</th><th>รายการ</th><th>ร้อยละ</th><th>นำเข้าเมื่อ</th></tr></thead>'+
+      '<tbody>'+ms.sort().reverse().map(m=>{const d=store.months[m];const sc=d.records.filter(r=>r.score!==null);const ss=sc.reduce((s,r)=>s+r.score,0);const pct=sc.length*4>0?(ss/(sc.length*4)*100).toFixed(1):'0';return'<tr><td><strong>'+(d.label||thLbl(m)||m)+'</strong></td><td>'+d.records.length.toLocaleString()+'</td><td>'+pct+'%</td><td>'+(d.importedAt?new Date(d.importedAt).toLocaleDateString('th-TH'):'-')+'</td></tr>';}).join('')+
+      '</tbody></table></div>'
+    :'<div class="empty"><div class="ei">📂</div><h3>ยังไม่มีข้อมูล</h3></div>';
+}
+function exportBackup(){
+  if(!Object.keys(store.months).length){toast('⚠️ ไม่มีข้อมูล');return;}
+  const json=JSON.stringify({v:2,app:'DiagAudit-BuengKan',exportedAt:new Date().toISOString(),store});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.download='diag_audit_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  toast('✅ Export Backup สำเร็จ ('+(json.length/1024).toFixed(0)+' KB)');
+}
+function handleBackupImport(file){
+  if(!file)return;
+  const mode=document.querySelector('input[name="importMode"]:checked')?.value||'merge';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const bk=JSON.parse(e.target.result);const imp=bk.store||bk;
+      if(!imp.months){toast('❌ ไฟล์ไม่ถูกต้อง');return;}
+      if(mode==='replace'){if(!confirm('แทนที่ข้อมูลทั้งหมด?'))return;store=imp;toast('✅ แทนที่ข้อมูลสำเร็จ');}
+      else{let a=0,sk=0;Object.entries(imp.months).forEach(([m,d])=>{if(!store.months[m]){store.months[m]=d;a++;}else sk++;});toast('✅ Merge: เพิ่ม '+a+' เดือน · ข้าม '+sk+' เดือน');}
+      saveStore();rebuildSels();rebuildAllMSDropdowns();renderBackupInfo();
+    }catch(err){toast('❌ อ่านไฟล์ไม่ได้: '+err.message);}
+  };reader.readAsText(file);
+}
+function copyShareLink(){
+  const ms=Object.keys(store.months);if(!ms.length){toast('⚠️ ไม่มีข้อมูล');return;}
+  const json=JSON.stringify({v:2,exportedAt:new Date().toISOString(),store});const kb=(json.length/1024).toFixed(0);
+  if(json.length>800000){toast('⚠️ ข้อมูลใหญ่ ('+kb+' KB) — กรุณาใช้ Download JSON แทน');return;}
+  navigator.clipboard?.writeText(json).then(()=>toast('✅ คัดลอก JSON ('+kb+' KB) แล้ว')).catch(()=>toast('ขนาด '+kb+' KB — ใช้ Download JSON'));
+}
+function showDeployGuide(){const g=document.getElementById('deployGuide');if(g)g.style.display=g.style.display==='none'?'block':'none';}
+
+// ═══════════════════
+//  BOOT
+// ═══════════════════
+checkAuth();
+// Load saved bulk rules on boot
+loadBulkRules();
+</script>
+</body>
+</html>
